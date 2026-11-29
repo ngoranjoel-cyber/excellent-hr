@@ -31,8 +31,8 @@
 .mini-classique{background:linear-gradient(#555 0 0) 50% 6px/60% 3px no-repeat,linear-gradient(#5B9E2E 0 0) 50% 13px/80% 1.5px no-repeat,repeating-linear-gradient(#fff 0 5px,#ddd 5px 6.5px) 50% 18px/80% 28px no-repeat,#fff}
 .mini-moderne{background:linear-gradient(90deg,#3F7A1E 0 34%,transparent 34%),repeating-linear-gradient(#fff 0 5px,#ddd 5px 6.5px) 85% 6px/52% 38px no-repeat,#fff}
 .mini-bambou{background:linear-gradient(#DDEBC8 0 0) 0 0/100% 12px no-repeat,linear-gradient(#5B9E2E 0 0) 4px 17px/40% 4px no-repeat,repeating-linear-gradient(#fff 0 5px,#ddd 5px 6.5px) 50% 24px/82% 22px no-repeat,#fff}
-.mini-signature{background:radial-gradient(circle at 19% 15%,#24477F 0 5px,#fff 5.5px 6.5px,transparent 7px),linear-gradient(#24477F 0 0) 0 26px/36% 3px no-repeat,linear-gradient(#24477F 0 0) 0 36px/36% 3px no-repeat,linear-gradient(90deg,#CFDCEF 0 38%,transparent 38%),linear-gradient(#24477F 0 0) 85% 6px/50% 3px no-repeat,repeating-linear-gradient(#fff 0 5px,#ddd 5px 6.5px) 88% 14px/52% 32px no-repeat,#fff}
-.mini-epure{background:linear-gradient(#24477F 0 0) 50% 5px/60% 3px no-repeat,linear-gradient(#999 0 0) 50% 11px/80% 1px no-repeat,linear-gradient(#24477F 0 0) 10% 16px/36% 2px no-repeat,repeating-linear-gradient(#fff 0 4px,#ddd 4px 5.5px) 50% 21px/80% 25px no-repeat,#fff}
+.mini-signature{background:radial-gradient(circle at 23% 13%,#1F3864 0 5px,#9DC3E6 5.5px 6.5px,transparent 7px),linear-gradient(#9DC3E6 0 0) 0 26px/40% 3px no-repeat,linear-gradient(#9DC3E6 0 0) 0 36px/40% 3px no-repeat,linear-gradient(#fff 0 0) 6% 92%/88% 80% no-repeat,linear-gradient(#2F5597 0 0) 5% 94%/90% 84% no-repeat,#9DC3E6}
+.mini-epure{background:linear-gradient(#1F3864 0 0) 50% 5px/60% 3px no-repeat,linear-gradient(#999 0 0) 50% 11px/80% 1px no-repeat,linear-gradient(#24477F 0 0) 10% 16px/36% 2px no-repeat,repeating-linear-gradient(#fff 0 4px,#ddd 4px 5.5px) 50% 21px/80% 25px no-repeat,#fff}
 .mini-compact{background:linear-gradient(#3F7A1E 0 0) 0 10px/100% 2px no-repeat,linear-gradient(#eee 0 0) 92% 15px/32% 30px no-repeat,repeating-linear-gradient(#fff 0 4px,#ddd 4px 5.5px) 8% 15px/52% 30px no-repeat,#fff}
 .cv-couleurs{display:flex;gap:8px;margin:0 0 12px}
 .cv-couleurs button{width:24px;height:24px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #bbb;cursor:pointer}
@@ -148,83 +148,124 @@
 .cvt-compact header{align-items:center!important}
 .cvt-compact header .sp{flex:1}
 
-/* ---------- Modèle « Signature » : barre latérale, photo à anneau, rubriques en bandeaux ---------- */
-.cvt-signature{display:grid;grid-template-columns:292px 1fr;padding:0;font-family:"Carlito","Calibri","Segoe UI",Arial,sans-serif;font-size:12.5px;line-height:1.36;color:#1d2230}
-.cvt-signature aside{background:color-mix(in srgb,var(--cv) 22%,#fff);padding:24px 0 20px;min-height:1123px}
-.cvt-signature .ph-zone{display:flex;justify-content:center;padding:6px 0 20px}
-.cvt-signature .ph-zone .phw{--cv-ph:var(--cv)}
-.cvt-signature aside .ct{list-style:none;margin:0 0 6px;padding:0 24px 0 30px;display:grid;gap:5px;font-weight:700;font-size:12.5px;word-break:break-word}
-.cvt-signature aside .ct li{position:relative;padding-left:20px}
-.cvt-signature aside .ct li::before{content:"";position:absolute;left:0;top:5px;width:7px;height:7px;background:#1d2230}
-.cvt-signature .lien{color:#1a56c4;text-decoration:underline;font-weight:400}
-.cvt-signature section.sb{margin-top:14px}
-.cvt-signature section.sb h4{display:flex;align-items:center;justify-content:space-between;margin:0 22px 9px 0;padding:5px 14px 5px 24px;border:0;border-radius:0 20px 20px 0;background:color-mix(in srgb,var(--cv) 78%,#fff);color:#fff;font-size:16.5px;letter-spacing:.02em;font-weight:700}
-.cvt-signature section.sb h4::after{content:"";width:18px;height:18px;border:2px solid rgba(255,255,255,.85);border-radius:50%;flex:none}
-.cvt-signature .pts{margin:0;padding:0 18px 0 46px;line-height:1.5}
-.cvt-signature .lgs{display:grid;grid-template-columns:30px 90px 1fr;align-items:center;gap:6px;padding:0 20px 0 28px;margin-bottom:6px}
-.cvt-signature .lgs .code{width:26px;height:26px;border-radius:50%;background:#fff;border:2px solid var(--cv);color:var(--cv);font-size:9.5px;font-weight:700;display:flex;align-items:center;justify-content:center}
-.cvt-signature .lgs b{text-transform:uppercase;font-size:12.5px}
-.cvt-signature .lgs span:last-child{font-weight:700;font-size:12.5px}
-.cvt-signature .inf{padding:0 18px 0 30px;margin-bottom:6px;font-size:12.5px;display:flex;align-items:baseline;gap:7px;flex-wrap:wrap}
-.cvt-signature .inf>span:not(.pastille){color:#555;font-size:11.5px}
-.cvt-signature .pastille{width:16px;height:16px;border-radius:3px;color:#fff;font-size:9.5px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;flex:none;background:var(--cv);transform:translateY(2px)}
-.cvt-signature .inf:nth-child(5n+2) .pastille{background:#2C8C8A}.cvt-signature .inf:nth-child(5n+3) .pastille{background:#D17A22}
-.cvt-signature .inf:nth-child(5n+4) .pastille{background:#7A4E9E}.cvt-signature .inf:nth-child(5n) .pastille{background:#3D8B3D}
-.cvt-signature .refs{margin:0 20px 0 34px;padding-left:14px;border-left:2px solid var(--cv)}
-.cvt-signature .ref{font-size:11.2px;line-height:1.3;margin-bottom:8px}
-.cvt-signature .ref b{color:var(--cv);font-size:12px}
-.cvt-signature .ref .tel{color:var(--cv);font-weight:700}
-.cvt-signature main{padding:22px 26px 20px 22px;border-left:1.5px solid #2a2f3a}
-.cvt-signature header{margin-bottom:6px}
-.cvt-signature h1{font-family:inherit;font-size:27px;font-weight:700;color:color-mix(in srgb,var(--cv) 55%,#5b9bd8);letter-spacing:.01em;text-transform:uppercase}
-.cvt-signature h1 span{color:var(--cv)}
-.cvt-signature .titre{color:#A0652A;letter-spacing:.2em;font-weight:700;font-size:13px;margin-top:8px}
-.cvt-signature main section{margin-top:11px}
-.cvt-signature main h4{font-family:inherit;font-size:16px;letter-spacing:.02em;color:var(--cv);border-bottom:1.5px solid color-mix(in srgb,var(--cv) 40%,#fff);padding-bottom:2px;margin-bottom:7px}
-.cvt-signature .profil h4{color:#1d2230;font-size:20px;border:0;margin-bottom:6px}
-.cvt-signature .profil .resume{font-family:Georgia,"Times New Roman",serif;font-style:italic;text-align:justify;font-size:12px;line-height:1.45}
-.cvt-signature .ent{margin-bottom:8px}
-.cvt-signature .ent .l1{display:block;font-size:13px}
-.cvt-signature .ent .l1 b{font-size:13px}
-.cvt-signature .ent-org{color:color-mix(in srgb,var(--cv) 72%,#2C8C8A);font-weight:700}
-.cvt-signature .ent .l2{font-style:italic;font-weight:700;color:color-mix(in srgb,var(--cv) 80%,#fff);font-size:12.5px;margin-top:1px}
-.cvt-signature .stage{color:#D17A22}
-.cvt-signature main ul{list-style:none;padding-left:4px;margin-top:3px}
-.cvt-signature main ul li{position:relative;padding-left:14px;font-size:11.8px;margin:0}
-.cvt-signature main ul li::before{content:"-";position:absolute;left:2px}
-.cvt-signature main ul.fl li::before{content:"▸";color:var(--cv);left:0}
-.cvt-signature main ul.fl li i{color:var(--cv)}
-.cvt-signature .frm{margin-bottom:6px;font-size:12px}
-.cvt-signature .frm .et{padding-left:62px;font-size:11.5px}
-.cvt-signature .frm .et span{text-transform:uppercase;font-size:10.5px;letter-spacing:.02em}
-.cvt-signature .frm .et i{color:var(--cv);font-weight:700}
-.cvt-signature .frm .et.m{color:#555}
+/* ---------- Modèle « Signature » : reproduction à l'identique du CV fourni (mesures en points, relevées sur le PDF) ---------- */
+.cvt-signature{position:relative;display:grid;grid-template-columns:215.2pt 324.9pt;column-gap:7.6pt;align-items:start;padding:0 17.8pt 14pt 30pt;min-height:1123px;background:#9DC3E6;color:#111;font-family:Carlito,Calibri,"Segoe UI",sans-serif;font-size:9.4pt;line-height:1.2;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.cvt-signature .sg-cadre{position:absolute;left:25.5pt;top:69pt;right:2.25pt;bottom:2.2pt;border:4.5pt solid #2F5597;background:#fff}
+.cvt-signature .sg-sep{position:absolute;left:245.2pt;width:.8pt;top:99pt;bottom:6.7pt;background:#222}
+.cvt-signature .sg-photo{position:absolute;left:71.2pt;top:5.2pt;width:129pt;height:129pt;z-index:2;display:flex;align-items:center;justify-content:center}
+.cvt-signature .sg-rond{width:109.5pt;height:109.5pt;border-radius:50%;overflow:hidden;display:flex;align-items:center;justify-content:center;background:#dfe9f5;color:#7f9cc4;box-shadow:0 0 0 4.5pt #1F3864,0 0 0 8.25pt #9DC3E6,0 0 0 9.75pt #fff}
+.cvt-signature .sg-rond img{width:100%;height:100%;object-fit:cover;display:block}
+.cvt-signature .sg-tete{position:absolute;left:246.6pt;width:340pt;top:0;z-index:2;text-align:center}
+.cvt-signature .sg-tete h1{font:700 20pt/1 "Liberation Sans",Arial,Helvetica,sans-serif;color:#fff;margin:15.6pt 0 0;letter-spacing:.2pt;text-transform:none}
+.cvt-signature .sg-tete h1 span{color:#1F3864}
+.cvt-signature .sg-titre{font:700 11.5pt/1 Carlito,Calibri,sans-serif;color:#843C0C;letter-spacing:2.4pt;margin-top:6.4pt}
+.cvt-signature .sg-cote{grid-column:1;position:relative;z-index:1;padding-top:153.9pt}
+.cvt-signature main.sg-main{grid-column:2;position:relative;z-index:1;padding:65.15pt 0 0;width:auto;flex:none;margin:0}
+.cvt-signature li,.cvt-epure li{margin:0}
+.cvt-signature section,.cvt-epure section{break-inside:auto}
+.cvt-signature .sg-ct{list-style:none;margin:0;padding:0}
+.cvt-signature .sg-ct li{position:relative;padding-left:37.3pt;font:10.6pt/18pt "Liberation Sans",Arial,sans-serif;word-break:break-word}
+.cvt-signature .sg-ct li::before{content:"■";position:absolute;left:20.3pt;top:0;font:700 8pt/18pt "Liberation Sans",Arial,sans-serif;color:#111}
+.cvt-signature .sg-ct b{font-weight:700}
+.cvt-signature .sg-ct a{color:#0563C1;text-decoration:underline;text-underline-offset:1.4pt;text-decoration-thickness:.8pt}
+.cvt-signature .sg-sec{margin-top:8.8pt}
+.cvt-signature h4.sg-bande{position:relative;display:block;height:30pt;margin:0 3.7pt 0 -14.25pt;padding:0 0 0 17.25pt;background:#9DC3E6;border:0;border-radius:0 7.4pt 7.4pt 0;color:#fff;font:700 17pt/30pt Carlito,Calibri,sans-serif;letter-spacing:0;text-transform:uppercase}
+.cvt-signature .sg-sec-langues h4.sg-bande{padding-left:31.45pt}
+.cvt-signature .sg-ic{position:absolute;right:7.4pt;top:4.3pt;width:21.4pt;height:21.4pt;display:block}
+.cvt-signature .sg-ic svg{width:100%;height:100%;display:block}
+.cvt-signature .sg-ic-vide{border:.9pt solid #fff;border-radius:50%;box-sizing:border-box}
+.cvt-signature .sg-pts{list-style:none;margin:5.6pt 0 0;padding:0}
+.cvt-signature .sg-pts li{position:relative;padding-left:22.6pt;font-size:10.6pt;line-height:14.35pt}
+.cvt-signature .sg-pts li::before{content:"•";position:absolute;left:7.3pt;font-size:11pt}
+.cvt-signature .sg-lgs{padding-top:6.8pt}
+.cvt-signature .sg-lg{display:grid;grid-template-columns:34.2pt 68.1pt 1fr;align-items:center;height:20.4pt;margin:0 0 5pt 19.5pt;font:700 10.5pt/1 Carlito,Calibri,sans-serif}
+.cvt-signature .sg-dr{width:20.4pt;height:20.4pt;border-radius:50%;overflow:hidden;display:block}
+.cvt-signature .sg-dr svg{width:100%;height:100%;display:block}
+.cvt-signature .sg-code{width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:#2F5597;color:#fff;font:700 7.5pt "Liberation Sans",Arial,sans-serif}
+.cvt-signature .sg-infs{padding-top:6pt}
+.cvt-signature .sg-inf{display:flex;align-items:center;height:15.7pt;margin:0 0 3.05pt 19.5pt;white-space:nowrap}
+.cvt-signature .sg-inf i{width:15.7pt;height:15.7pt;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;margin-right:10pt;color:#fff;font:700 8.4pt/1 "Liberation Sans",Arial,sans-serif;font-style:normal;background:#2F5597}
+.cvt-signature .sg-inf:nth-child(5n+2) i{background:#1F6F78}.cvt-signature .sg-inf:nth-child(5n+3) i{background:#C55A11}
+.cvt-signature .sg-inf:nth-child(5n+4) i{background:#7F3F98}.cvt-signature .sg-inf:nth-child(5n) i{background:#217346}
+.cvt-signature .sg-inf b{font-size:10pt;font-weight:700}
+.cvt-signature .sg-inf span{font-size:9.19pt;color:#444;margin-left:4.5pt;white-space:normal}
+.cvt-signature .sg-refs{padding-top:6pt}
+.cvt-signature .sg-ref{margin:0 0 6.2pt 12.7pt;padding:0 0 0 13.3pt;border-left:1.5pt solid #9DC3E6;font-size:9.19pt;line-height:10.85pt}
+.cvt-signature .sg-ref b{display:block;font:700 9pt/10.85pt "Liberation Sans",Arial,sans-serif;color:#1F3864}
+.cvt-signature .sg-ref .sg-tel{font-weight:700;color:#2E74B5}
+.cvt-signature .sg-main h4{margin:0;padding:0 0 0 2.9pt;border:0;font:700 13.2pt/1.15 "Liberation Sans",Arial,sans-serif;color:#2F5597;letter-spacing:0;text-transform:uppercase}
+.cvt-signature .sg-main h4::after{content:"";display:block;height:2.3pt;background:#7F7F7F;margin:3.3pt 3.2pt 0 -7.5pt}
+.cvt-signature .sg-s{margin-top:3.65pt}
+.cvt-signature .sg-profil h4{font-size:15.5pt;color:#000;padding-left:0}
+.cvt-signature .sg-profil h4::after{margin:2.6pt 2.5pt 0 -.1pt}
+.cvt-signature .sg-profil p{margin:4.4pt 0 0;font:italic 9.7pt/13.85pt Lora,Georgia,serif;text-align:justify;color:#111}
+.cvt-signature .sg-exp{margin:0 0 6.85pt 1.7pt}
+.cvt-signature .sg-s>h4+.sg-exp,.cvt-signature .sg-s>h4+.sg-frm{margin-top:4.2pt}
+.cvt-signature .sg-exp:last-child{margin-bottom:4.1pt}
+.cvt-signature .sg-l1{font-weight:700;font-size:10pt;line-height:13.8pt;color:#1D2433}
+.cvt-signature .sg-l1 span{color:#1F6F78}
+.cvt-signature .sg-l1 span i{font-style:normal;margin:0 4pt 0 6.2pt}
+.cvt-signature .sg-l2{font-weight:700;font-style:italic;font-size:9.6pt;line-height:12.9pt;color:#2E74B5}
+.cvt-signature .sg-l2 span{margin:0 1.6pt}
+.cvt-signature .sg-stage{color:#C55A11}
+.cvt-signature .sg-desc{margin:0;font-size:9.4pt;line-height:11.7pt;text-align:justify}
+.cvt-signature .sg-exp ul{list-style:none;margin:0;padding:0}
+.cvt-signature .sg-exp li{position:relative;padding-left:17pt;font-size:9.4pt;line-height:11.85pt}
+.cvt-signature .sg-exp li::before{content:"-";position:absolute;left:4pt;font-weight:700}
+.cvt-signature .sg-frm{margin:0 0 3.6pt 2.9pt;font:700 8.8pt/10.6pt "Liberation Sans",Arial,sans-serif;color:#111}
+.cvt-signature .sg-et{padding-left:56.7pt;font:400 7.8pt/10.6pt "Liberation Sans",Arial,sans-serif;text-transform:none}
+.cvt-signature .sg-et b{font-size:8.59pt;color:#2E74B5}
+.cvt-signature .sg-et.sg-m{color:#444}
+.cvt-signature .sg-proj{list-style:none;margin:3.4pt 0 0;padding:0}
+.cvt-signature .sg-proj li{position:relative;padding-left:15.9pt;font-size:9.4pt;line-height:11.3pt;text-align:justify;margin-bottom:1.2pt}
+.cvt-signature .sg-proj li::before{content:"▸";position:absolute;left:2.9pt;top:-.3pt;font-family:"DejaVu Sans",sans-serif;color:#2F5597}
+.cvt-signature .sg-proj b{font-weight:700;font-style:italic;color:#2E74B5}
+.cvt-signature .fort{background:linear-gradient(transparent 62%,#fde68a 62%)}
 .cvt-signature .cv-vide{margin-top:160px}
+.cvt-signature .phw{--cv-ph:#1F3864}
 
-/* ---------- Modèle « Épuré » (ATS) : une colonne, sobre ---------- */
-.cvt-epure{font-family:Arial,"Liberation Sans",Helvetica,sans-serif;font-size:12.3px;line-height:1.4;padding:40px 52px;color:#1d1f24}
-.cvt-epure header{text-align:center;border-bottom:1px solid #8a8f98;padding-bottom:10px;margin-bottom:4px}
-.cvt-epure h1{font-family:inherit;font-size:25px;font-weight:700;color:var(--cv);text-transform:uppercase;letter-spacing:.01em}
-.cvt-epure .titre{color:color-mix(in srgb,var(--cv) 70%,#888);font-size:14px;margin-top:4px}
-.cvt-epure .ct{color:#555;font-size:11.5px;margin-top:6px}
-.cvt-epure .ct i,.cvt-epure .lab i{font-style:normal;margin:0 8px;color:#888}
-.cvt-epure section{margin-top:13px}
-.cvt-epure h4{font-family:inherit;font-size:14px;letter-spacing:0;color:var(--cv);border-bottom:1px solid #b8bcc4;padding-bottom:2px;margin-bottom:6px}
-.cvt-epure .ent{margin-bottom:9px}
-.cvt-epure .l1 b{font-size:12.5px;color:#111}
-.cvt-epure .l1 i{color:var(--cv)}
-.cvt-epure .dt{font-weight:700;color:#333;font-size:11.5px}
-.cvt-epure ul{padding-left:30px;margin-top:3px}
-.cvt-epure li{margin:2px 0}
-.cvt-epure .resume{text-align:justify}
-.cvt-epure .lab{margin:3px 0}
+/* ---------- Modèle « Épuré » : reproduction à l'identique du CV Word fourni (Arial, une colonne) ---------- */
+.cvt-epure{padding:22.4pt 36.4pt 24pt 36.6pt;font-family:Arial,"Liberation Sans",Helvetica,sans-serif;font-size:9.48pt;line-height:10.9pt;word-spacing:-.3pt;color:#262626;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.cvt-epure header{text-align:center;border-bottom:1.2pt solid #1F3864;padding-bottom:13.3pt}
+.cvt-epure h1{font:700 18.96pt/1.15 Arial,"Liberation Sans",sans-serif;color:#1F3864;letter-spacing:0;text-transform:none;margin:0}
+.cvt-epure .ep-titre{font:700 11.04pt/1.15 Arial,"Liberation Sans",sans-serif;color:#44546A;margin-top:.6pt}
+.cvt-epure .ep-ct{font-size:9pt;line-height:1.15;color:#595959;margin-top:4.8pt}
+.cvt-epure .ep-titre i,.cvt-epure .ep-ct i,.cvt-epure .ep-lab i{font-style:normal;margin:0 .55em}
+.cvt-epure section{margin-top:5.65pt;break-inside:auto}
+.cvt-epure h4,.cvt-epure .ep-l1{break-after:avoid}
+.cvt-epure li,.cvt-epure .ep-lab{break-inside:avoid}
+.cvt-epure h4.ep-nu{border-bottom:0;padding-bottom:0;margin-bottom:0}
+.cvt-epure h4{margin:0 0 1.5pt;padding:0 0 4.75pt;border:0;border-bottom:.5pt solid #BFBFBF;font:700 11.04pt/1.15 Arial,"Liberation Sans",sans-serif;color:#1F3864;letter-spacing:0;text-transform:uppercase}
+.cvt-epure .ep-resume{margin:0;text-align:justify}
+.cvt-epure .ep-desc{margin:4pt 0 4pt;text-align:justify}
+.cvt-epure .ep-exp{margin-bottom:3.6pt}
+.cvt-epure .ep-l1{display:flex;justify-content:space-between;align-items:baseline;gap:12pt}
+.cvt-epure .ep-l1 b{font-size:9.96pt;color:#262626}
+.cvt-epure .ep-l1 i{font-size:9.96pt;color:#44546A}
+.cvt-epure .ep-sep{font-size:9.96pt;color:#44546A;margin:0 2.8pt 0 5.6pt}
+.cvt-epure .ep-l1 .ep-dt{font-size:9.48pt;color:#595959;white-space:nowrap;font-weight:700}
+.cvt-epure .ep-frm .ep-l1 b{font-size:9.48pt}
+.cvt-epure .ep-frm .ep-dt{font-weight:400!important}
+.cvt-epure .ep-frm{margin-bottom:3pt}
+.cvt-epure .ep-exp ul{list-style:none;margin:2.4pt 0 0;padding:0}
+.cvt-epure .ep-exp li{position:relative;padding-left:37.1pt;margin-bottom:3.5pt;color:#000}
+.cvt-epure .ep-exp li::before{content:"•";position:absolute;left:19pt}
+.cvt-epure .ep-proj{list-style:none;margin:0;padding:0}
+.cvt-epure .ep-proj li{position:relative;padding-left:19.4pt;margin-bottom:3.5pt;color:#262626}
+.cvt-epure .ep-proj li::before{content:"•";position:absolute;left:9.9pt;font-size:7.5pt}
+.cvt-epure .ep-lab{margin-bottom:3.2pt}
+.cvt-epure .fort{background:linear-gradient(transparent 62%,#fde68a 62%)}
 
 /* ---------- Impression : seule la feuille de CV sort ---------- */
 #zone-impression{display:none}
 @media print{
   @page{size:A4;margin:0}
-  body.imprime-cv{background:#fff!important;background-image:none!important}
+  body.imprime-cv{background:#fff!important;background-image:none!important;margin:0!important;padding:0!important}
+  body.imprime-cv #zone-impression{margin:0!important;padding:0!important}
   body.imprime-cv>*:not(#zone-impression){display:none!important}
   body.imprime-cv #zone-impression{display:block!important}
+  body.imprime-cv #zone-impression,body.imprime-cv #zone-impression *{visibility:visible!important}
   #zone-impression .cvdoc{transform:none!important;box-shadow:none;width:210mm;min-height:297mm}
+  #zone-impression .cvt-signature{height:296.6mm;min-height:0;overflow:hidden}
+  #zone-impression .cvt-epure{min-height:0}
 }

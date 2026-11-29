@@ -15,23 +15,24 @@ IC.photo = '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/
 const CV_VIDE = () => ({ titre: "", resume: "", photo: "", contact: { email: "", telephone: "", ville: "", lien: "", extra: "" }, cursus: [], formations: [], experiences: [], competences: [], informatique: [], langues: [], projets: [], references: [], interets: [] });
 const CV_COULEURS = { marine: "#24477F", vert: "#3F7A1E", nuit: "#1F2A44", bordeaux: "#7A2335", ardoise: "#3D4B57", terre: "#9A4E2F" };
 const CV_MODELES = {
-  signature: ["Signature", "Barre latérale, photo, rubriques en bandeaux"],
-  epure: ["Épuré", "Une colonne, lisible par les logiciels de recrutement (ATS)"],
+  signature: ["Signature", "Votre modèle à barre latérale, reproduit à l'identique"],
+  epure: ["Épuré", "Votre modèle une colonne (ATS), reproduit à l'identique"],
   classique: ["Classique", "Sobre et lisible, idéal pour les grandes entreprises"],
   moderne: ["Moderne", "Colonne de couleur à gauche"],
   bambou: ["Bambou", "Style dossier Excellent HR"],
   compact: ["Compact", "Tout tient sur une page"],
 };
+const CV_ORIGINAUX = ["signature", "epure"]; /* modèles fournis par l'utilisateur : reproduits sans aucune modification */
 const CV_FORMES = { rond: "Rond à anneau", galet: "Galet", feuille: "Feuille", arche: "Arche", hexagone: "Hexagone", goutte: "Goutte" };
 /* La base n'accepte que ces valeurs dans ses colonnes : le vrai choix (modèle, couleur, forme) voyage dans le contenu. */
 const CV_BASE = { modeles: ["classique", "moderne", "bambou", "compact"], couleurs: ["vert", "nuit", "bordeaux", "ardoise", "terre"] };
 const RUBRIQUES = {
   cursus: { titre: "Cursus scolaire", vide: "Ajoutez vos diplômes, du plus récent au plus ancien (Master, Licence, BTS, Baccalauréat…).", champs: [["diplome", "Diplôme", "Diplôme d'Ingénieur Pétrole & Énergie", 1], ["etablissement", "Établissement", "INP-HB"], ["ville", "Ville", "Yamoussoukro / Côte d'Ivoire"], ["debut", "Début", "2021"], ["fin", "Fin", "2024"], ["mention", "Mention / détails", "Mention Bien · major de promotion", 1]] },
   formations: { titre: "Formations et certifications", vide: "Formations courtes, certifications, habilitations (HSE, informatique, langues…).", champs: [["intitule", "Intitulé", "Habilitation électrique B1V", 1], ["organisme", "Organisme", "APAVE"], ["annee", "Année", "2025"]] },
-  experiences: { titre: "Expériences professionnelles", vide: "Emplois, stages, missions, bénévolat : tout ce qui montre ce que vous savez faire.", champs: [["poste", "Poste", "Superviseur QHSE", 1], ["entreprise", "Entreprise", "ORWASTE – Groupe ORTEC"], ["lieu", "Lieu", "Abidjan"], ["debut", "Début", "Août 2026"], ["fin", "Fin", "Présent"], ["type", "Type (facultatif)", "Stage, CDD, mission…"], ["missions", "Missions et résultats (une par ligne)", "Mise en œuvre des procédures QHSE sur les sites\nConformité ISO 9001, 14001, 45001", 2]] },
+  experiences: { titre: "Expériences professionnelles", vide: "Emplois, stages, missions, bénévolat : tout ce qui montre ce que vous savez faire.", champs: [["poste", "Poste", "Superviseur QHSE", 1], ["entreprise", "Entreprise", "ORWASTE – Groupe ORTEC"], ["lieu", "Lieu", "Abidjan"], ["debut", "Début", "Août 2026"], ["fin", "Fin", "Présent"], ["type", "Type (facultatif)", "Stage, CDD, mission…"], ["description", "Description (paragraphe, facultatif)", "J'ai rejoint l'entreprise en tant que…", 2], ["missions", "Missions et résultats (une par ligne)", "Mise en œuvre des procédures QHSE sur les sites\nConformité ISO 9001, 14001, 45001", 2]] },
   informatique: { titre: "Informatique et logiciels", vide: "Les logiciels que vous maîtrisez, avec leur usage (Aspen HYSYS – simulation de procédés…).", champs: [["logiciel", "Logiciel", "Aspen HYSYS"], ["detail", "Usage", "Simulation de procédés"]] },
   langues: { titre: "Langues", vide: "Français, anglais… avec votre niveau.", champs: [["langue", "Langue", "Anglais"], ["niveau", "Niveau", "Professionnel"]] },
-  projets: { titre: "Projets et réalisations", vide: "Travaux marquants : modèle, étude, mise en service, projet de fin d'études…", champs: [["titre", "Projet", "Modèle prédictif du PCS du gaz livré à la centrale d'Azito IV", 1], ["date", "Date", "Sept. 2024"]] },
+  projets: { titre: "Projets et réalisations", vide: "Travaux marquants : modèle, étude, mise en service, projet de fin d'études…", champs: [["titre", "Projet", "Modèle prédictif du PCS du gaz naturel", 1], ["detail", "Suite (texte normal, facultatif)", "délivré à la centrale thermique d'Azito IV", 1], ["date", "Date", "Sept. 2024"]] },
   references: { titre: "Références", vide: "Personnes qui peuvent parler de votre travail (avec leur accord).", champs: [["nom", "Nom", "Armel KAUDJHIS"], ["poste", "Fonction, entreprise", "Superviseur Onshore, Foxtrot International"], ["telephone", "Téléphone", "+225 07 09 81 02 86"], ["email", "E-mail", "nom@entreprise.com"]] },
 };
 const LISTES = ["cursus", "formations", "experiences", "informatique", "langues", "projets", "references"];
@@ -132,7 +133,7 @@ function retirerPuce(k, i) { CVD[k].splice(i, 1); const z = $("#puces-" + k), ph
 function choixModele(fn) {
   const a = fn ? "A" : "";
   return `<div class="cv-modeles">${Object.entries(CV_MODELES).map(([k, [n, d]]) => `<button class="${CVM.modele === k ? "on" : ""}" onclick="choisirModele${a}('${k}')" title="${esc(d)}"><span class="mini mini-${k}"></span>${n}</button>`).join("")}</div>
-  <div class="cv-couleurs">${Object.entries(CV_COULEURS).map(([k, c]) => `<button class="${CVM.couleur === k ? "on" : ""}" style="background:${c}" title="Couleur ${k}" aria-label="Couleur ${k}" onclick="choisirCouleur${a}('${k}')"></button>`).join("")}</div>`;
+  ${CV_ORIGINAUX.includes(CVM.modele) ? `<p class="small muted" style="margin:0 0 10px">Modèle reproduit à l'identique : couleurs et mise en page d'origine.</p>` : `<div class="cv-couleurs">${Object.entries(CV_COULEURS).map(([k, c]) => `<button class="${CVM.couleur === k ? "on" : ""}" style="background:${c}" title="Couleur ${k}" aria-label="Couleur ${k}" onclick="choisirCouleur${a}('${k}')"></button>`).join("")}</div>`}`;
 }
 function choisirModele(m) { CVM.modele = m; $("#cv-choix").innerHTML = choixModele(); cvModifie(); majApercu(); }
 function choisirCouleur(c) { CVM.couleur = c; $("#cv-choix").innerHTML = choixModele(); cvModifie(); majApercu(); }
@@ -220,9 +221,6 @@ const AN_DE = (s) => (String(s || "").match(/(?:19|20)\d{2}/) || [""])[0];
 function cvDates(e) {
   const d = e.debut || "", f = e.fin || "";
   if (!d && !f) return esc(e.annee || "");
-  /* « Fév. 2026 – Juin 2026 » s'écrit « Fév. – Juin 2026 » */
-  const ad = AN_DE(d), af = AN_DE(f), dm = d.replace(/\s*(?:19|20)\d{2}/, "").trim();
-  if (ad && ad === af && dm) return esc(dm) + " – " + esc(f);
   return [d, f].filter(Boolean).map(esc).join(" – ");
 }
 function cvMissions(t, mots) {
@@ -236,7 +234,7 @@ const estStage = (e) => /stage/i.test(e.type || "");
 function rendreCV(c, m, nom, opts) {
   c = cvNormaliser(c); m = miseDe(m || CVM); opts = opts || {};
   const coul = CV_COULEURS[m.couleur], mots = opts.mots || null, fort = (x) => (mots && contientMot(x, mots) ? ' class="fort"' : "");
-  if (m.modele === "signature" || m.modele === "epure") return `<div class="cvdoc cvt-${m.modele}" style="--cv:${coul}">${(m.modele === "signature" ? rendreSignature : rendreEpure)(c, m, nom, fort, mots)}</div>`;
+  if (m.modele === "signature" || m.modele === "epure") return `<div class="cvdoc cvt-${m.modele}">${(m.modele === "signature" ? rendreSignature : rendreEpure)(c, m, nom, fort, mots)}</div>`;
   const contact = [c.contact.email, c.contact.telephone, c.contact.ville, c.contact.lien].filter(Boolean).map(esc);
   const sec = (titre, corps) => corps ? `<section><h4>${titre}</h4>${corps}</section>` : "";
   const exp = c.experiences.filter((e) => e.poste || e.entreprise).map((e) => `<div class="ent"><div class="l1"><b>${esc(e.poste || "")}</b><span class="dt">${cvDates(e)}</span></div><div class="l2">${esc([e.entreprise, e.lieu, e.type].filter(Boolean).join(" · "))}</div>${cvMissions(e.missions, mots)}</div>`).join("");
@@ -265,51 +263,67 @@ function rendreCV(c, m, nom, opts) {
   const vide = !exp && !cur && !res && !comp;
   return `<div class="cvdoc cvt-${esc(m.modele)}" style="--cv:${coul}">${corps}${vide ? '<p class="cv-vide">Remplissez les rubriques à gauche : votre CV apparaît ici.</p>' : ""}</div>`;
 }
-/* « Signature » : barre latérale claire (photo, contact, domaines clés, langues, informatique, références), contenu à droite */
-function rendreSignature(c, m, nom, fort, mots) {
-  const mots_nom = String(nom || "Prénom NOM").trim().split(/\s+/);
-  const bande = (t, corps) => corps ? `<section class="sb"><h4><span>${t}</span></h4>${corps}</section>` : "";
-  const titre = (t, corps) => corps ? `<section><h4>${t}</h4>${corps}</section>` : "";
-  const ct = [c.contact.extra, c.contact.ville, c.contact.email && `<span class="lien">${esc(c.contact.email)}</span>`, c.contact.telephone, c.contact.lien && `<span class="lien">${esc(c.contact.lien)}</span>`]
-    .filter(Boolean).map((x) => `<li>${x.startsWith("<span") ? x : esc(x)}</li>`).join("");
-  const exp = c.experiences.filter((e) => e.poste || e.entreprise).map((e) => {
-    const d = cvDates(e), lieu = esc(e.lieu || "");
-    return `<div class="ent"><div class="l1"><b>${esc(e.poste || "")}</b>${e.entreprise ? `<span class="ent-org"> · ${esc(e.entreprise)}</span>` : ""}</div>
-    <div class="l2">${[d, lieu].filter(Boolean).join(" · ")}${estStage(e) ? ' <span class="stage">(Stage)</span>' : e.type ? ` <span class="stage">(${esc(e.type)})</span>` : ""}</div>${cvMissions(e.missions, mots)}</div>`;
-  }).join("");
-  const cur = c.cursus.filter((e) => e.diplome || e.etablissement).map((e) => `<div class="frm"><b>${cvDates(e) ? cvDates(e) + " : " : ""}${esc(e.diplome || "")}</b>${e.etablissement || e.ville ? `<div class="et"><span>${esc(e.etablissement || "")}</span>${e.ville ? ` <i>· ${esc(e.ville)}</i>` : ""}</div>` : ""}${e.mention ? `<div class="et m">${esc(e.mention)}</div>` : ""}</div>`).join("");
-  const frm = c.formations.filter((e) => e.intitule).map((e) => `<div class="frm"><b>${e.annee ? esc(e.annee) + " : " : ""}${esc(e.intitule)}</b>${e.organisme ? `<div class="et"><span>${esc(e.organisme)}</span></div>` : ""}</div>`).join("");
-  const proj = c.projets.filter((e) => e.titre).map((e) => `<li${fort(e.titre)}>${esc(e.titre)}${e.date ? ` – <i>${esc(e.date)}</i>` : ""}</li>`).join("");
-  const comp = c.competences.length ? `<ul class="pts">${c.competences.map((x) => `<li${fort(x)}>${esc(x)}</li>`).join("")}</ul>` : "";
-  const lang = c.langues.filter((e) => e.langue).map((e) => `<div class="lgs"><span class="code">${esc(codeLangue(e.langue))}</span><b>${esc(e.langue)}</b><span>${esc(e.niveau || "")}</span></div>`).join("");
-  const info = c.informatique.filter((e) => e.logiciel).map((e) => `<div class="inf"><span class="pastille">${esc(e.logiciel.trim()[0] || "")}</span><b${fort(e.logiciel)}>${esc(e.logiciel)}</b>${e.detail ? ` <span>– ${esc(e.detail)}</span>` : ""}</div>`).join("");
-  const refs = c.references.filter((e) => e.nom).map((e) => `<div class="ref"><b>${esc(e.nom)}</b>${e.poste ? `<div>${esc(e.poste)}</div>` : ""}${e.telephone ? `<div class="tel">${esc(e.telephone)}</div>` : ""}${e.email ? `<div>${esc(e.email)}</div>` : ""}</div>`).join("");
-  const int = c.interets.length ? `<ul class="pts">${c.interets.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : "";
-  const vide = !exp && !cur && !c.resume && !comp;
-  return `<aside><div class="ph-zone">${cadrePhoto(c.photo, m.forme, 146)}</div>${ct ? `<ul class="ct">${ct}</ul>` : ""}
-   ${bande("Domaines clés", comp)}${bande("Langues", lang)}${bande("Informatique", info)}${bande("Références", refs && `<div class="refs">${refs}</div>`)}${bande("Centres d'intérêt", int)}</aside>
-  <main><header><h1><span>${esc(mots_nom[0])}</span> ${esc(mots_nom.slice(1).join(" "))}</h1>${c.titre ? `<div class="titre">${esc(c.titre)}</div>` : ""}</header>
-   ${c.resume ? `<section class="profil"><h4>Profil</h4><p class="resume">${esc(c.resume).replace(/\n/g, "<br>")}</p></section>` : ""}
-   ${titre("Expériences professionnelles", exp)}${titre("Formation", cur)}${titre("Formations et certifications", frm)}${titre("Projets &amp; réalisations", proj && `<ul class="fl">${proj}</ul>`)}
-   ${vide ? '<p class="cv-vide">Remplissez les rubriques à gauche : votre CV apparaît ici.</p>' : ""}</main>`;
+const SG_ICONES = {"domaines": "<svg viewBox=\"0 0 21.4 21.4\" aria-hidden=\"true\"><path fill=\"none\" stroke=\"#fff\" stroke-width=\".9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M21.36 10.70C21.36 11.40 21.29 12.09 21.16 12.78C21.02 13.47 20.82 14.13 20.55 14.78C20.28 15.43 19.95 16.04 19.56 16.62C19.18 17.21 18.73 17.74 18.24 18.24C17.74 18.73 17.21 19.18 16.62 19.56C16.04 19.95 15.43 20.28 14.78 20.55C14.13 20.82 13.47 21.02 12.78 21.16C12.09 21.29 11.40 21.36 10.70 21.36C10.00 21.36 9.31 21.29 8.62 21.16C7.93 21.02 7.27 20.82 6.62 20.55C5.97 20.28 5.36 19.95 4.78 19.56C4.20 19.18 3.66 18.73 3.16 18.24C2.67 17.74 2.23 17.21 1.84 16.62C1.45 16.04 1.12 15.43 0.85 14.78C0.58 14.13 0.38 13.47 0.24 12.78C0.11 12.09 0.04 11.40 0.04 10.70C0.04 10.00 0.11 9.31 0.24 8.62C0.38 7.93 0.58 7.27 0.85 6.62C1.12 5.97 1.45 5.36 1.84 4.78C2.23 4.20 2.67 3.66 3.16 3.16C3.66 2.67 4.20 2.23 4.78 1.84C5.36 1.45 5.97 1.12 6.62 0.85C7.27 0.58 7.93 0.38 8.62 0.24C9.31 0.11 10.00 0.04 10.70 0.04C11.40 0.04 12.09 0.11 12.78 0.24C13.47 0.38 14.13 0.58 14.78 0.85C15.43 1.12 16.04 1.45 16.62 1.84C17.21 2.23 17.74 2.67 18.24 3.16C18.73 3.66 19.18 4.20 19.56 4.78C19.95 5.36 20.28 5.97 20.55 6.62C20.82 7.27 21.02 7.93 21.16 8.62C21.29 9.31 21.36 10.00 21.36 10.70ZM7.23 18.14L7.23 15.16C5.49 13.92 4.50 11.94 4.75 9.71C5.25 6.49 7.97 4.25 11.20 4.50C13.92 4.75 15.91 6.73 16.15 9.21L17.64 11.69L16.15 11.69L16.15 13.68C16.15 14.67 15.41 15.31 14.42 15.31L12.68 15.31L12.68 18.14M12.19 9.21C12.19 9.41 12.15 9.60 12.07 9.78C12.00 9.96 11.89 10.13 11.75 10.26C11.61 10.40 11.45 10.51 11.27 10.59C11.09 10.66 10.90 10.70 10.70 10.70C10.50 10.70 10.31 10.66 10.13 10.59C9.95 10.51 9.79 10.40 9.65 10.26C9.51 10.13 9.40 9.96 9.33 9.78C9.25 9.60 9.21 9.41 9.21 9.21C9.21 9.02 9.25 8.83 9.33 8.64C9.40 8.46 9.51 8.30 9.65 8.16C9.79 8.02 9.95 7.91 10.13 7.84C10.31 7.76 10.50 7.73 10.70 7.73C10.90 7.73 11.09 7.76 11.27 7.84C11.45 7.91 11.61 8.02 11.75 8.16C11.89 8.30 12.00 8.46 12.07 8.64C12.15 8.83 12.19 9.02 12.19 9.21ZM10.70 6.49L10.70 7.48M10.70 10.95L10.70 11.94M7.97 9.21L8.96 9.21M12.44 9.21L13.43 9.21M8.82 7.33L9.51 8.02M11.89 10.40L12.58 11.10M8.82 11.10L9.51 10.40M11.89 8.02L12.58 7.33\"/></svg>", "langues": "<svg viewBox=\"0 0 21.4 21.4\" aria-hidden=\"true\"><path fill=\"#ffffff\" d=\"M5.74 4.75C7.23 3.51 9.21 3.01 11.20 3.26C11.69 4.01 10.95 4.75 10.20 5.00C9.46 5.25 9.21 5.99 9.71 6.73C10.45 7.73 9.71 8.47 8.72 8.47C7.73 8.47 6.98 9.21 7.23 10.20C7.48 11.44 6.73 12.19 5.74 12.44C4.75 11.20 4.25 9.71 4.25 7.97C4.25 6.73 4.85 5.59 5.74 4.75Z\"/><path fill=\"#ffffff\" d=\"M12.19 9.21C13.43 8.47 15.16 8.72 16.15 9.71C17.15 10.80 16.90 12.19 15.91 12.93C15.01 13.63 14.92 14.67 14.42 15.66C13.68 17.15 12.44 17.89 11.69 17.39C11.20 16.15 11.94 14.92 11.44 13.68C10.95 12.58 11.05 10.70 12.19 9.21Z\"/><path fill=\"#ffffff\" d=\"M15.16 4.50C16.40 5.00 17.39 5.99 18.14 7.23C17.15 7.48 16.15 6.98 15.66 6.24C15.36 5.74 15.21 5.10 15.16 4.50Z\"/><path fill=\"none\" stroke=\"#fff\" stroke-width=\".9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M21.36 10.70C21.36 11.40 21.29 12.09 21.16 12.78C21.02 13.47 20.82 14.13 20.55 14.78C20.28 15.43 19.95 16.04 19.56 16.62C19.18 17.21 18.73 17.74 18.24 18.24C17.74 18.73 17.21 19.18 16.62 19.56C16.04 19.95 15.43 20.28 14.78 20.55C14.13 20.82 13.47 21.02 12.78 21.16C12.09 21.29 11.40 21.36 10.70 21.36C10.00 21.36 9.31 21.29 8.62 21.16C7.93 21.02 7.27 20.82 6.62 20.55C5.97 20.28 5.36 19.95 4.78 19.56C4.20 19.18 3.66 18.73 3.16 18.24C2.67 17.74 2.23 17.21 1.84 16.62C1.45 16.04 1.12 15.43 0.85 14.78C0.58 14.13 0.38 13.47 0.24 12.78C0.11 12.09 0.04 11.40 0.04 10.70C0.04 10.00 0.11 9.31 0.24 8.62C0.38 7.93 0.58 7.27 0.85 6.62C1.12 5.97 1.45 5.36 1.84 4.78C2.23 4.20 2.67 3.66 3.16 3.16C3.66 2.67 4.20 2.23 4.78 1.84C5.36 1.45 5.97 1.12 6.62 0.85C7.27 0.58 7.93 0.38 8.62 0.24C9.31 0.11 10.00 0.04 10.70 0.04C11.40 0.04 12.09 0.11 12.78 0.24C13.47 0.38 14.13 0.58 14.78 0.85C15.43 1.12 16.04 1.45 16.62 1.84C17.21 2.23 17.74 2.67 18.24 3.16C18.73 3.66 19.18 4.20 19.56 4.78C19.95 5.36 20.28 5.97 20.55 6.62C20.82 7.27 21.02 7.93 21.16 8.62C21.29 9.31 21.36 10.00 21.36 10.70Z\"/></svg>", "informatique": "<svg viewBox=\"0 0 21.4 21.4\" aria-hidden=\"true\"><path fill=\"none\" stroke=\"#fff\" stroke-width=\".9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M4.01 3.81L17.39 3.81C17.60 3.81 17.78 3.89 17.92 4.03C18.07 4.18 18.14 4.35 18.14 4.56L18.14 13.48C18.14 13.69 18.07 13.86 17.92 14.01C17.78 14.15 17.60 14.23 17.39 14.23L4.01 14.23C3.80 14.23 3.63 14.15 3.48 14.01C3.34 13.86 3.26 13.69 3.26 13.48L3.26 4.56C3.26 4.35 3.34 4.18 3.48 4.03C3.63 3.89 3.80 3.81 4.01 3.81ZM0.78 17.70L20.62 17.70L19.13 15.22L2.27 15.22L0.78 17.70ZM13.68 9.02C13.68 9.41 13.60 9.79 13.45 10.16C13.30 10.52 13.08 10.84 12.80 11.12C12.53 11.40 12.20 11.62 11.84 11.77C11.47 11.92 11.09 11.99 10.70 11.99C10.31 11.99 9.93 11.92 9.56 11.77C9.20 11.62 8.88 11.40 8.60 11.12C8.32 10.84 8.10 10.52 7.95 10.16C7.80 9.79 7.73 9.41 7.73 9.02C7.73 8.62 7.80 8.25 7.95 7.88C8.10 7.52 8.32 7.19 8.60 6.92C8.88 6.64 9.20 6.42 9.56 6.27C9.93 6.12 10.31 6.04 10.70 6.04C11.09 6.04 11.47 6.12 11.84 6.27C12.20 6.42 12.53 6.64 12.80 6.92C13.08 7.19 13.30 7.52 13.45 7.88C13.60 8.25 13.68 8.62 13.68 9.02ZM10.70 6.04C9.51 7.78 9.51 10.26 10.70 11.99M10.70 6.04C11.89 7.78 11.89 10.26 10.70 11.99M7.73 9.02L13.68 9.02\"/></svg>", "references": "<svg viewBox=\"0 0 21.4 21.4\" aria-hidden=\"true\"><path fill=\"none\" stroke=\"#fff\" stroke-width=\".9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M21.36 10.70C21.36 11.40 21.29 12.09 21.16 12.78C21.02 13.47 20.82 14.13 20.55 14.78C20.28 15.43 19.95 16.04 19.56 16.62C19.18 17.21 18.73 17.74 18.24 18.24C17.74 18.73 17.21 19.18 16.62 19.56C16.04 19.95 15.43 20.28 14.78 20.55C14.13 20.82 13.47 21.02 12.78 21.16C12.09 21.29 11.40 21.36 10.70 21.36C10.00 21.36 9.31 21.29 8.62 21.16C7.93 21.02 7.27 20.82 6.62 20.55C5.97 20.28 5.36 19.95 4.78 19.56C4.20 19.18 3.66 18.73 3.16 18.24C2.67 17.74 2.23 17.21 1.84 16.62C1.45 16.04 1.12 15.43 0.85 14.78C0.58 14.13 0.38 13.47 0.24 12.78C0.11 12.09 0.04 11.40 0.04 10.70C0.04 10.00 0.11 9.31 0.24 8.62C0.38 7.93 0.58 7.27 0.85 6.62C1.12 5.97 1.45 5.36 1.84 4.78C2.23 4.20 2.67 3.66 3.16 3.16C3.66 2.67 4.20 2.23 4.78 1.84C5.36 1.45 5.97 1.12 6.62 0.85C7.27 0.58 7.93 0.38 8.62 0.24C9.31 0.11 10.00 0.04 10.70 0.04C11.40 0.04 12.09 0.11 12.78 0.24C13.47 0.38 14.13 0.58 14.78 0.85C15.43 1.12 16.04 1.45 16.62 1.84C17.21 2.23 17.74 2.67 18.24 3.16C18.73 3.66 19.18 4.20 19.56 4.78C19.95 5.36 20.28 5.97 20.55 6.62C20.82 7.27 21.02 7.93 21.16 8.62C21.29 9.31 21.36 10.00 21.36 10.70ZM10.20 8.22C10.20 8.55 10.14 8.87 10.02 9.17C9.89 9.47 9.71 9.74 9.48 9.97C9.25 10.21 8.98 10.39 8.67 10.51C8.37 10.64 8.05 10.70 7.73 10.70C7.40 10.70 7.08 10.64 6.78 10.51C6.47 10.39 6.20 10.21 5.97 9.97C5.74 9.74 5.56 9.47 5.43 9.17C5.31 8.87 5.25 8.55 5.25 8.22C5.25 7.89 5.31 7.58 5.43 7.27C5.56 6.97 5.74 6.70 5.97 6.47C6.20 6.24 6.47 6.06 6.78 5.93C7.08 5.80 7.40 5.74 7.73 5.74C8.05 5.74 8.37 5.80 8.67 5.93C8.98 6.06 9.25 6.24 9.48 6.47C9.71 6.70 9.89 6.97 10.02 7.27C10.14 7.58 10.20 7.89 10.20 8.22ZM3.01 16.15C3.51 13.43 5.49 11.94 7.73 11.94C9.96 11.94 11.94 13.43 12.44 16.15M16.40 7.48C16.40 7.74 16.35 7.99 16.25 8.24C16.15 8.48 16.01 8.69 15.82 8.88C15.64 9.07 15.42 9.21 15.18 9.31C14.94 9.41 14.68 9.46 14.42 9.46C14.16 9.46 13.90 9.41 13.66 9.31C13.42 9.21 13.20 9.07 13.02 8.88C12.83 8.69 12.69 8.48 12.59 8.24C12.49 7.99 12.44 7.74 12.44 7.48C12.44 7.21 12.49 6.96 12.59 6.72C12.69 6.48 12.83 6.26 13.02 6.07C13.20 5.89 13.42 5.75 13.66 5.64C13.90 5.54 14.16 5.49 14.42 5.49C14.68 5.49 14.94 5.54 15.18 5.64C15.42 5.75 15.64 5.89 15.82 6.07C16.01 6.26 16.15 6.48 16.25 6.72C16.35 6.96 16.40 7.21 16.40 7.48ZM13.43 11.20C15.41 10.90 17.64 12.19 18.14 14.92\"/></svg>"};
+const SG_DRAPEAUX = {"fr": "<svg viewBox=\"0 0 20.4 20.4\" aria-hidden=\"true\"><path fill=\"#0055a4\" d=\"M-0.00-0.00L7.14-0.00L7.14 20.40L-0.00 20.40Z\"/><path fill=\"#ffffff\" d=\"M6.78-0.00L13.62-0.00L13.62 20.40L6.78 20.40Z\"/><path fill=\"#ef4135\" d=\"M13.62-0.00L20.40-0.00L20.40 20.40L13.62 20.40Z\"/></svg>", "en": "<svg viewBox=\"0 0 20.4 20.4\" aria-hidden=\"true\"><path fill=\"#012169\" d=\"M-0.00-0.00L20.40-0.00L20.40 20.40L-0.00 20.40Z\"/><path fill=\"none\" stroke=\"#fff\" stroke-width=\".9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M-0.00-0.00L20.40 20.40M20.40-0.00L-0.00 20.40M-0.00-0.00L20.40 20.40M20.40-0.00L-0.00 20.40M10.20-0.00L10.20 20.40M-0.00 10.20L20.40 10.20M10.20-0.00L10.20 20.40M-0.00 10.20L20.40 10.20\"/></svg>", "es": "<svg viewBox=\"0 0 20.4 20.4\" aria-hidden=\"true\"><path fill=\"#aa151b\" d=\"M-0.00 0.05L20.40 0.05L20.40 20.45L-0.00 20.45Z\"/><path fill=\"#f1bf00\" d=\"M-0.00 5.15L20.40 5.15L20.40 15.35L-0.00 15.35Z\"/></svg>"};
+/* « Signature » : reproduction fidèle du CV fourni (Carlito / Liberation Sans / Lora, fond bleu clair, cadre marine,
+   photo à triple anneau, bandeaux à icônes, drapeaux ronds). Couleurs d'origine, non modifiables. */
+const SG_DRAPEAU_EN = '<svg viewBox="0 0 30 30" aria-hidden="true"><rect width="30" height="30" fill="#012169"/><path d="M0 0L30 30M30 0L0 30" stroke="#fff" stroke-width="6"/><path d="M0 0L30 30M30 0L0 30" stroke="#C8102E" stroke-width="2"/><path d="M15 0V30M0 15H30" stroke="#fff" stroke-width="8"/><path d="M15 0V30M0 15H30" stroke="#C8102E" stroke-width="4.6"/></svg>';
+function drapeau(langue) {
+  const k = nrm(langue).replace(/[^a-z]/g, ""), cle = { francais: "fr", french: "fr", anglais: "en", english: "en", espagnol: "es", spanish: "es" }[k];
+  if (cle === "en") return SG_DRAPEAU_EN;
+  if (cle) return SG_DRAPEAUX[cle];
+  return `<span class="sg-code">${esc(codeLangue(langue))}</span>`;
 }
-/* « Épuré » : une seule colonne, titres soulignés, dates à droite — pensé pour les logiciels de recrutement (ATS) */
+function rendreSignature(c, m, nom, fort, mots) {
+  const n = String(nom || "Prénom NOM").trim().toUpperCase().split(/\s+/);
+  const bande = (t, ic, corps) => corps ? `<section class="sg-sec sg-sec-${ic || "autre"}"><h4 class="sg-bande"><span>${t}</span>${ic ? `<i class="sg-ic">${SG_ICONES[ic]}</i>` : '<i class="sg-ic sg-ic-vide"></i>'}</h4>${corps}</section>` : "";
+  const titre = (t, corps, cl) => corps ? `<section class="sg-s ${cl || ""}"><h4>${t}</h4>${corps}</section>` : "";
+  const ct = [c.contact.extra && `<b>${esc(c.contact.extra)}</b>`, c.contact.ville && `<b>${esc(c.contact.ville)}</b>`, c.contact.email && `<a>${esc(c.contact.email)}</a>`, c.contact.telephone && `<b>${esc(c.contact.telephone)}</b>`, c.contact.lien && `<a>${esc(c.contact.lien)}</a>`].filter(Boolean).map((x) => `<li>${x}</li>`).join("");
+  const exp = c.experiences.filter((e) => e.poste || e.entreprise).map((e) => {
+    const lieu = [cvDates(e), esc(e.lieu || "")].filter(Boolean).join(" <span>·</span> ");
+    const typ = e.type ? `<span class="sg-stage">(${esc(estStage(e) ? "Stage" : e.type)})</span>` : "";
+    return `<div class="sg-exp"><div class="sg-l1">${esc(e.poste || "")}${e.entreprise ? `<span><i>·</i>${esc(e.entreprise)}</span>` : ""}</div>
+     ${lieu || typ ? `<div class="sg-l2">${lieu}${lieu && typ ? " " : ""}${typ}</div>` : ""}${e.description ? `<p class="sg-desc">${esc(e.description)}</p>` : ""}${cvMissions(e.missions, mots)}</div>`;
+  }).join("");
+  const frm1 = c.cursus.filter((e) => e.diplome || e.etablissement).map((e) => `<div class="sg-frm"><div>${cvDates(e) ? cvDates(e) + " : " : ""}${esc(e.diplome || "")}</div>${e.etablissement || e.ville ? `<div class="sg-et">${esc((e.etablissement || "").toUpperCase())}${e.ville ? ` <b>· ${esc(e.ville)}</b>` : ""}</div>` : ""}${e.mention ? `<div class="sg-et sg-m">${esc(e.mention)}</div>` : ""}</div>`).join("");
+  const frm2 = c.formations.filter((e) => e.intitule).map((e) => `<div class="sg-frm"><div>${e.annee ? esc(e.annee) + " : " : ""}${esc(e.intitule)}</div>${e.organisme ? `<div class="sg-et">${esc(e.organisme.toUpperCase())}</div>` : ""}</div>`).join("");
+  const proj = c.projets.filter((e) => e.titre).map((e) => `<li${fort(e.titre)}>${esc(e.titre)}${e.detail ? " " + esc(e.detail) : ""}${e.date ? ` – <b>${esc(e.date)}</b>` : ""}</li>`).join("");
+  /* comme sur le CV d'origine : « ; » à la fin de chaque domaine, « . » au dernier */
+  const comp = c.competences.length ? `<ul class="sg-pts">${c.competences.map((x, i, l) => `<li${fort(x)}>${esc(x)}${/[.;:!?]$/.test(x) ? "" : i < l.length - 1 ? " ;" : "."}</li>`).join("")}</ul>` : "";
+  const lang = c.langues.filter((e) => e.langue).map((e) => `<div class="sg-lg"><i class="sg-dr">${drapeau(e.langue)}</i><b>${esc(e.langue.toUpperCase())}</b><b>${esc(e.niveau || "")}</b></div>`).join("");
+  const info = c.informatique.filter((e) => e.logiciel).map((e) => `<div class="sg-inf"><i>${esc(e.logiciel.trim()[0].toUpperCase())}</i><b${fort(e.logiciel)}>${esc(e.logiciel)}</b>${e.detail ? `<span>– ${esc(e.detail)}</span>` : ""}</div>`).join("");
+  const refs = c.references.filter((e) => e.nom).map((e) => `<div class="sg-ref"><b>${esc(e.nom)}</b>${e.poste ? `<div>${esc(e.poste)}</div>` : ""}${e.telephone ? `<div class="sg-tel">${esc(e.telephone)}</div>` : ""}${e.email ? `<div>${esc(e.email)}</div>` : ""}</div>`).join("");
+  const int = c.interets.length ? `<ul class="sg-pts">${c.interets.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : "";
+  const vide = !exp && !frm1 && !c.resume && !comp;
+  const ph = m.forme === "rond" || !m.forme ? `<span class="sg-rond">${c.photo ? `<img src="${c.photo}" alt="">` : `<i class="ph-vide">${ico("photo", 40)}</i>`}</span>` : cadrePhoto(c.photo, m.forme, 172, "#1F3864");
+  return `<div class="sg-cadre"></div><div class="sg-sep"></div><div class="sg-photo">${ph}</div>
+  <header class="sg-tete"><h1><span>${esc(n[0])}</span>${n.length > 1 ? " " + esc(n.slice(1).join(" ")) : ""}</h1>${c.titre ? `<div class="sg-titre">${esc(c.titre)}</div>` : ""}</header>
+  <aside class="sg-cote">${ct ? `<ul class="sg-ct">${ct}</ul>` : ""}${bande("Domaines clés", "domaines", comp)}${bande("Langues", "langues", lang && `<div class="sg-lgs">${lang}</div>`)}${bande("Informatique", "informatique", info && `<div class="sg-infs">${info}</div>`)}${bande("Références", "references", refs && `<div class="sg-refs">${refs}</div>`)}${bande("Centres d'intérêt", "", int)}</aside>
+  <main class="sg-main">${c.resume ? `<section class="sg-profil"><h4>Profil</h4><p>${esc(c.resume).replace(/\n/g, "<br>")}</p></section>` : ""}${titre("Expériences professionnelles", exp)}${titre("Formation", frm1)}${titre("Formations &amp; certifications", frm2)}${titre("Projets &amp; réalisations", proj && `<ul class="sg-proj">${proj}</ul>`)}
+  ${vide ? '<p class="cv-vide">Remplissez les rubriques à gauche : votre CV apparaît ici.</p>' : ""}</main>`;
+}
+/* « Épuré » : reproduction fidèle du CV Word fourni (Arial, une colonne, filet marine sous l'en-tête, titres soulignés de gris,
+   dates à droite). Couleurs d'origine, non modifiables, sans photo. */
 function rendreEpure(c, m, nom, fort, mots) {
-  const sec = (t, corps) => corps ? `<section><h4>${t}</h4>${corps}</section>` : "";
-  const ct = [c.contact.telephone, c.contact.email, c.contact.ville, c.contact.lien].filter(Boolean).map(esc).join('<i aria-hidden="true">|</i>');
-  const exp = c.experiences.filter((e) => e.poste || e.entreprise).map((e) => `<div class="ent"><div class="l1"><span><b>${esc(e.poste || "")}${estStage(e) && !/stagiaire|intern/i.test(e.poste || "") ? " (Stage)" : ""}</b>${e.entreprise || e.lieu ? ` - <i>${esc([e.entreprise, e.lieu].filter(Boolean).join(" / "))}</i>` : ""}</span><span class="dt">${cvDates(e)}</span></div>${cvMissions(e.missions, mots)}</div>`).join("");
-  const cur = c.cursus.filter((e) => e.diplome || e.etablissement).map((e) => `<div class="ent"><div class="l1"><b>${esc(e.diplome || "")}</b><span class="dt">${[e.debut, e.fin].filter(Boolean).map(esc).join(" - ")}</span></div>${e.etablissement || e.ville ? `<div>${esc([e.etablissement, e.ville].filter(Boolean).join(", "))}</div>` : ""}${e.mention ? `<div class="l3">${esc(e.mention)}</div>` : ""}</div>`).join("");
-  const frm = c.formations.filter((e) => e.intitule).map((e) => `<div class="ent"><div class="l1"><b>${esc(e.intitule)}</b><span class="dt">${esc(e.annee || "")}</span></div>${e.organisme ? `<div>${esc(e.organisme)}</div>` : ""}</div>`).join("");
-  const proj = c.projets.filter((e) => e.titre).map((e) => `<li${fort(e.titre)}>${esc(e.titre)}${e.date ? `, ${esc(e.date)}.` : ""}</li>`).join("");
-  const ligne = (lab, v) => v ? `<div class="lab"><b>${lab} :</b> ${v}</div>` : "";
+  /* comme dans le CV d'origine : pas de filet sous « Profil » et « Expériences professionnelles » */
+  const sec = (t, corps, nu) => corps ? `<section><h4${nu ? ' class="ep-nu"' : ""}>${t}</h4>${corps}</section>` : "";
+  const ct = [c.contact.telephone, c.contact.email, c.contact.ville, c.contact.lien].filter(Boolean).map(esc).join('<i>|</i>');
+  const dt = (e) => [e.debut, e.fin].filter(Boolean).map(esc).join(" – ");
+  const exp = c.experiences.filter((e) => e.poste || e.entreprise).map((e) => `<div class="ep-exp"><div class="ep-l1"><span><b>${esc(e.poste || "")}</b>${e.entreprise || e.lieu ? `<span class="ep-sep">-</span><i>${esc([e.entreprise, e.lieu].filter(Boolean).join(" - "))}</i>` : ""}</span><b class="ep-dt">${dt(e)}</b></div>${e.description ? `<p class="ep-desc">${esc(e.description)}</p>` : ""}${cvMissions(e.missions, mots)}</div>`).join("");
+  const cur = c.cursus.filter((e) => e.diplome || e.etablissement).map((e) => `<div class="ep-frm"><div class="ep-l1"><b>${esc(e.diplome || "")}</b><span class="ep-dt">${[e.debut, e.fin].filter(Boolean).map(esc).join(" - ")}</span></div>${e.etablissement || e.ville ? `<div>${esc([e.etablissement, e.ville].filter(Boolean).join(", "))}</div>` : ""}${e.mention ? `<div>${esc(e.mention)}</div>` : ""}</div>`).join("");
+  const frm = c.formations.filter((e) => e.intitule).map((e) => `<div class="ep-frm"><div class="ep-l1"><b>${esc(e.intitule)}</b><span class="ep-dt">${esc(e.annee || "")}</span></div>${e.organisme ? `<div>${esc(e.organisme)}</div>` : ""}</div>`).join("");
+  const proj = c.projets.filter((e) => e.titre).map((e) => `<li${fort(e.titre)}>${e.detail ? `<b>${esc(e.titre)}</b> ${esc(e.detail)}` : esc(e.titre)}${e.date ? `, ${esc(e.date)}.` : ""}</li>`).join("");
+  const ligne = (lab, v) => v ? `<div class="ep-lab"><b>${lab} :</b> ${v}</div>` : "";
   const info = c.informatique.filter((e) => e.logiciel).map((e) => `<span${fort(e.logiciel)}>${esc(e.logiciel)}${e.detail ? ` (${esc(e.detail)})` : ""}</span>`).join(", ");
   const comp = c.competences.map((x) => `<span${fort(x)}>${esc(x)}</span>`).join(", ");
-  const lang = c.langues.filter((e) => e.langue).map((e) => esc(e.langue) + (e.niveau ? " " + esc(nrm(e.niveau) === e.niveau ? e.niveau : e.niveau.toLowerCase()) : "")).join(", ");
+  /* « Français et Anglais professionnels, Espagnol débutant » : langues de même niveau regroupées, comme dans le CV d'origine */
+  const grp = []; c.langues.filter((e) => e.langue).forEach((e) => { const n = (e.niveau || "").toLowerCase(), d = grp[grp.length - 1]; if (d && d.n === n) d.l.push(e.langue); else grp.push({ n, l: [e.langue] }); });
+  const lang = grp.map((g) => esc(g.l.length > 1 ? g.l.slice(0, -1).join(", ") + " et " + g.l[g.l.length - 1] : g.l[0]) + (g.n ? " " + esc(g.l.length > 1 && !/[sx]$/.test(g.n) ? g.n.replace(/(\S+)/g, "$1s") : g.n) : "")).join(", ");
   const comps = ligne("Compétences informatiques", info) + ligne("Domaines", comp) + ligne("Langues", lang) + ligne("Centres d'intérêt", c.interets.map(esc).join(", "));
-  const refs = c.references.filter((e) => e.nom).map((e) => `<div class="lab"><b>${esc(e.nom)}</b>${[e.poste, e.telephone, e.email].some(Boolean) ? " : " + [e.poste, e.telephone, e.email].filter(Boolean).map(esc).join('<i aria-hidden="true">|</i>') : ""}</div>`).join("");
+  const refs = c.references.filter((e) => e.nom).map((e) => `<div class="ep-lab"><b>${esc(e.nom)}</b>${[e.poste, e.telephone, e.email].some(Boolean) ? " : " + [e.poste, e.telephone, e.email].filter(Boolean).map(esc).join("<i>|</i>") : ""}</div>`).join("");
   const vide = !exp && !cur && !c.resume && !comp;
-  return `<header><h1>${esc(nom || "Prénom NOM")}</h1>${c.titre ? `<div class="titre">${esc(c.titre)}</div>` : ""}${ct ? `<div class="ct">${ct}</div>` : ""}</header>
-  ${sec("Profil", c.resume && `<p class="resume">${esc(c.resume).replace(/\n/g, "<br>")}</p>`)}${sec("Expériences professionnelles", exp)}${sec("Formation", cur)}${sec("Formations et certifications", frm)}${sec("Projets &amp; réalisations", proj && `<ul>${proj}</ul>`)}${sec("Compétences &amp; intérêts", comps)}${sec("Références", refs)}
+  return `<header><h1>${esc(String(nom || "Prénom NOM").toUpperCase())}</h1>${c.titre ? `<div class="ep-titre">${esc(c.titre).replace(/\s*\|\s*/g, "<i>|</i>")}</div>` : ""}${ct ? `<div class="ep-ct">${ct}</div>` : ""}</header>
+  ${sec("Profil", c.resume && `<p class="ep-resume">${esc(c.resume).replace(/\n/g, "<br>")}</p>`, 1)}${sec("Expériences professionnelles", exp, 1)}${sec("Formation", cur)}${sec("Formations et certifications", frm)}${sec("Projets &amp; réalisations", proj && `<ul class="ep-proj">${proj}</ul>`)}${sec("Compétences &amp; intérêts", comps)}${sec("Références", refs)}
   ${vide ? '<p class="cv-vide">Remplissez les rubriques à gauche : votre CV apparaît ici.</p>' : ""}`;
 }
 function imprimerCV(html) {
@@ -342,12 +356,18 @@ async function lirePDF(f) {
   const doc = await lib.getDocument({ data: new Uint8Array(await f.arrayBuffer()) }).promise, pages = [];
   for (let p = 1; p <= Math.min(doc.numPages, 6); p++) {
     const page = await doc.getPage(p), tc = await page.getTextContent();
-    pages.push({ larg: page.getViewport({ scale: 1 }).width, items: itemsPDF(tc.items) });
+    try { await page.getOperatorList(); } catch (e) { /* polices non chargées : pas de détection du gras */ }
+    pages.push({ larg: page.getViewport({ scale: 1 }).width, items: itemsPDF(tc.items, page) });
   }
   let photo = null; try { photo = await photoPDF(doc, lib); } catch (e) { photo = null; }
   return { texte: textePages(pages), photo, colonnes: pages.some((p) => colonnePDF(p.items, p.larg) > 0) };
 }
-const itemsPDF = (items) => items.filter((i) => i.str && i.str.trim()).map((i) => ({ s: i.str, x: i.transform[4], y: i.transform[5], w: i.width || 0, t: Math.hypot(i.transform[0], i.transform[1]) || i.height || 10 }));
+/* Gras : le nom réel de la police (…-Bold, …Black, …Semibold) est connu une fois les polices de la page chargées. */
+function grasPDF(page, nomPolice) {
+  try { const f = page && page.commonObjs.has(nomPolice) ? page.commonObjs.get(nomPolice) : null; return !!f && /bold|black|heavy|semibold|demi/i.test(f.name || ""); } catch (e) { return false; }
+}
+const GRAS = "\uE000", FIN_GRAS = "\uE001", RGRAS = /[\uE000\uE001]/g;
+const itemsPDF = (items, page) => items.filter((i) => i.str && i.str.trim()).map((i) => ({ s: i.str, x: i.transform[4], y: i.transform[5], w: i.width || 0, t: Math.hypot(i.transform[0], i.transform[1]) || i.height || 10, b: grasPDF(page, i.fontName) }));
 function textePages(pages) {
   const out = [];
   pages.forEach((pg) => {
@@ -364,13 +384,16 @@ function lignesItems(g) {
   const L = []; let cur = null;
   for (const it of g) { if (!cur || Math.abs(cur.y - it.y) > Math.max(2, it.t * 0.35)) { cur = { y: it.y, p: [] }; L.push(cur); } cur.p.push(it); }
   return L.map((l) => {
-    l.p.sort((a, b) => a.x - b.x); let s = "", fin = null;
+    l.p.sort((a, b) => a.x - b.x); let s = "", fin = null, gras = false;
     for (const it of l.p) {
       let t = it.s; if (/^(\S ){2,}\S$/.test(t.trim())) t = t.trim().replace(/ /g, ""); /* lettres espacées : « I n g é n i e u r » */
-      if (fin === null) s = t;
-      else s += (it.x - fin > Math.max(0.9, it.t * 0.14) && !/\s$/.test(s) && !/^\s/.test(t) ? " " : "") + t;
+      const b = !!it.b && /\S/.test(t), bascule = it.b !== undefined && /\S/.test(t) && b !== gras ? (b ? GRAS : FIN_GRAS) : "";
+      if (bascule) gras = b;
+      if (fin === null) s = bascule + t;
+      else s += (it.x - fin > Math.max(0.9, it.t * 0.14) && !/\s$/.test(s) && !/^\s/.test(t) ? " " : "") + bascule + t;
       fin = Math.max(fin || 0, it.x + it.w);
     }
+    if (gras) s += FIN_GRAS;
     return s.replace(/\s+/g, " ").trim();
   }).filter(Boolean);
 }
@@ -481,8 +504,9 @@ function trouverDate(l) {
   const d = l && l.match(RDATE); if (!d) return null;
   const propre = (x) => maj1(String(x || "").replace(/\s+/g, " ").replace(/\.\s*(?=\d)/, ". ").trim());
   let debut, fin;
-  if (d[1]) { fin = propre(d[2]); debut = propre(d[1] + " " + AN_DE(d[2])); }
-  else { debut = propre(d[3]); fin = d[4] ? (PRESENT.test(d[4]) ? "Présent" : propre(d[4])) : ""; }
+  /* dates gardées telles qu'écrites dans le CV (« Fév. – Juin 2026 », « Aout 2026 - Present ») */
+  if (d[1]) { fin = propre(d[2]); debut = propre(d[1]); }
+  else { debut = propre(d[3]); fin = d[4] ? propre(d[4]) : ""; }
   return { brut: d[0], debut, fin };
 }
 const nettoie = (s) => String(s || "").replace(/^[\s:|,·–—()-]+|[\s:|,·–—(-]+$/g, "").replace(/\s+/g, " ").trim();
@@ -526,7 +550,7 @@ function decouper(t) {
 /* Découpe une rubrique en entrées : titre, date, ligne secondaire (entreprise/établissement), puces */
 function entrees(lignes) {
   const out = []; let cur = null;
-  const nouvelle = (titre, d) => { cur = { titre: titre || "", d: d || null, sous: "", apres: "", puces: [] }; out.push(cur); };
+  const nouvelle = (titre, d) => { cur = { titre: titre || "", d: d || null, sous: "", apres: "", puces: [], paras: [] }; out.push(cur); };
   const F = fusion(lignes);
   F.forEach((x, i) => {
     if (x.puce) { if (!cur) nouvelle(); cur.puces.push(x.l); return; }
@@ -541,6 +565,7 @@ function entrees(lignes) {
     if (!cur || cur.puces.length || (cur.d && suivi)) { nouvelle(x.l); return; }
     if (!cur.titre) cur.titre = x.l;
     else if (!cur.sous && x.l.length <= 90) cur.sous = x.l;
+    else if (x.l.length > 90 && !cur.puces.length) cur.paras.push(x.l); /* paragraphe de présentation du poste */
     else cur.puces.push(x.l);
   });
   return out.filter((e) => e.titre || e.puces.length);
@@ -554,7 +579,7 @@ function lireExperiences(lignes) {
     let ap = nettoie(e.apres.replace(/\(?\s*stage\s*\)?/i, ""));
     if (ap) { if (!entreprise) entreprise = nettoie(ap); else if (!lieu) lieu = nettoie(ap); }
     const missions = (sous ? [sous] : []).concat(e.puces);
-    return { poste: p[0] || "", entreprise, lieu, debut: e.d ? e.d.debut : "", fin: e.d ? e.d.fin : "", type: STAGE.test(brut) ? "Stage" : "", missions: missions.join("\n") };
+    return { poste: p[0] || "", entreprise, lieu, debut: e.d ? e.d.debut : "", fin: e.d ? e.d.fin : "", type: STAGE.test(brut) ? "Stage" : "", description: e.paras.join(" "), missions: missions.join("\n") };
   }).filter((e) => e.poste || e.entreprise);
 }
 function lireCursus(lignes) {
@@ -567,7 +592,7 @@ function lireCursus(lignes) {
       else { const m = s.match(/^(.*\S),\s*([A-ZÀ-Ý][^,]{1,28})$/); if (m && !/\d/.test(m[2])) { etablissement = m[1]; ville = m[2]; } else etablissement = s; }
       s = "";
     }
-    return { diplome: p[0] || "", etablissement: nettoie(etablissement), ville, debut: e.d && e.d.fin ? e.d.debut : "", fin: e.d ? (e.d.fin || e.d.debut) : "", mention: [s && s !== e.apres ? s : "", ...e.puces].filter(Boolean).join(" · ").slice(0, 200) };
+    return { diplome: p[0] || "", etablissement: nettoie(etablissement), ville, debut: e.d && e.d.fin ? e.d.debut : "", fin: e.d ? (e.d.fin || e.d.debut) : "", mention: [s && s !== e.apres ? s : "", ...e.paras, ...e.puces].filter(Boolean).join(" · ").slice(0, 200) };
   }).filter((e) => e.diplome || e.etablissement);
 }
 function lireFormations(lignes) {
@@ -575,7 +600,7 @@ function lireFormations(lignes) {
 }
 function lireListe(lignes) {
   const r = [];
-  fusion(lignes).forEach((x) => { (x.puce ? [x.l.replace(/[\s;.]+$/, "")] : decoupeListe(x.l)).forEach((v) => { v = maj1(nettoie(v)); if (v.length > 1 && v.length <= 90 && !r.some((y) => nrm(y) === nrm(v))) r.push(v); }); });
+  fusion(lignes).forEach((x) => { (x.puce ? [x.l.replace(/[\s;.]+$/, "")] : decoupeListe(x.l)).forEach((v) => { v = nettoie(v); /* tel qu'écrit dans le CV */ if (v.length > 1 && v.length <= 90 && !r.some((y) => nrm(y) === nrm(v))) r.push(v); }); });
   return r;
 }
 function lireInformatique(lignes) {
@@ -603,9 +628,14 @@ function lireLangues(lignes) {
   return r.slice(0, 8);
 }
 function lireProjets(lignes) {
-  return fusion(lignes, true).map((x) => {
-    const m = x.l.match(new RegExp(`[\\s,–—-]+((?:${DM}\\s*)?${DAN})\\.?$`, "i"));
-    return { titre: nettoie(m ? x.l.slice(0, m.index) : x.l).replace(/\.$/, ""), date: m ? maj1(m[1].replace(/\.\s*(?=\d)/, ". ")) : "" };
+  const propre = (t) => t.replace(RGRAS, "").replace(/\s+/g, " ").trim();
+  return fusion(lignes.map((l) => l.replace(/^(\uE000?)\s*([•\-–*▪●◦·■▸►➢✓✔])\s*/, "$2 $1")), true).map((x) => {
+    const g = x.l.match(/^\uE000([^\uE000\uE001]{4,}?)\uE001(.*)$/); /* titre en gras suivi de texte normal */
+    let titre = propre(g && /\S/.test(propre(g[2]).replace(/[\s,.–—-]*((?:\S+\.?\s*)?(?:19|20)\d{2})?\.?$/, "")) ? g[1] : x.l), detail = g && titre !== propre(x.l) ? propre(g[2]) : "";
+    const cible = detail || titre, m = cible.match(new RegExp(`[\\s,–—-]+((?:${DM}\\s*)?${DAN})\\.?$`, "i"));
+    const sans = (t) => nettoie(t).replace(/[.,]$/, "");
+    if (detail) detail = sans(m ? detail.slice(0, m.index) : detail); else titre = sans(m ? titre.slice(0, m.index) : titre);
+    return { titre: sans(titre), detail, date: m ? maj1(m[1].replace(/\.\s*(?=\d)/, ". ")) : "" };
   }).filter((p) => p.titre.length > 3).slice(0, 12);
 }
 const RTEL = /(?:\(\s*\+\s*\d{2,3}\s*\)|\+\s?\d{2,3})?[\s.]*\d[\d\s.()-]{6,20}\d/;
@@ -630,14 +660,16 @@ function lireReferences(lignes) {
 }
 const VILLES = ["Abidjan", "Yamoussoukro", "Bouaké", "San-Pédro", "San Pedro", "Korhogo", "Daloa", "Man", "Grand-Bassam", "Bingerville", "Dakar", "Bamako", "Ouagadougou", "Lomé", "Cotonou", "Accra", "Paris", "Lyon", "Marseille", "Douala", "Yaoundé", "Libreville", "Conakry", "Niamey"];
 function analyserCV(texte) {
-  const lignes = texte.split(/\n/).map((l) => l.replace(/\s+/g, " ").trim()).filter((l) => l && !/^\|?$/.test(l));
-  const r = CV_VIDE(), blocs = { tete: [] }; let sec = "tete";
-  const pousse = (k, l) => (blocs[k] = blocs[k] || []).push(l);
-  for (const l of lignes) {
+  const bruts = texte.split(/\n/).map((l) => l.replace(/\s+/g, " ").trim()).filter((l) => l.replace(RGRAS, "") && !/^\|?$/.test(l.replace(RGRAS, "")));
+  const r = CV_VIDE(), blocs = { tete: [] }, gras = { projets: [] }; let sec = "tete";
+  texte = texte.replace(RGRAS, "");
+  const pousse = (k, l, brut) => { (blocs[k] = blocs[k] || []).push(l); if (k === "projets") gras.projets.push(brut || l); };
+  for (const brut of bruts) {
+    const l = brut.replace(RGRAS, "").replace(/\s+/g, " ").trim(); if (!l) continue;
     if (l === COL) { sec = "tete"; continue; }
     const t = titreDe(l); if (t) { sec = t; blocs[sec] = blocs[sec] || []; continue; }
     if (!["experiences", "resume", "cursus", "projets", "references", "formations"].includes(sec)) { const e = etiquette(l); if (e) { pousse(e[0], e[1]); continue; } }
-    pousse(sec, l);
+    pousse(sec, l, brut);
   }
   /* En-tête : nom, titre, coordonnées */
   const tete = (blocs.tete || []).map((l) => l.replace(RPUCE, "").trim()).filter(Boolean);
@@ -662,7 +694,7 @@ function analyserCV(texte) {
   r.competences = lireListe(blocs.competences || []).slice(0, 40);
   r.informatique = lireInformatique(blocs.informatique || []);
   r.langues = lireLangues(blocs.langues || []);
-  r.projets = lireProjets(blocs.projets || []);
+  r.projets = lireProjets(gras.projets);
   r.references = lireReferences(blocs.references || []);
   r.interets = lireListe(blocs.interets || []).slice(0, 12);
   return { cv: r, nom, rubriques: Object.keys(blocs).filter((k) => k !== "tete" && k !== "ignorer") };
@@ -722,7 +754,7 @@ function motsOffre(o) {
   ajoute(o.titre, 3); ajoute(o.secteur, 2); ajoute(o.description, 1);
   return [...f.entries()].sort((a, b) => b[1] - a[1]).slice(0, 16).map(([r]) => ({ r, mot: aff.get(r) }));
 }
-function texteCV(c) { return [c.titre, c.resume, ...c.competences, ...(c.informatique || []).map((e) => e.logiciel + " " + (e.detail || "")), ...(c.projets || []).map((e) => e.titre), ...c.experiences.map((e) => [e.poste, e.entreprise, e.missions].join(" ")), ...c.cursus.map((e) => [e.diplome, e.etablissement, e.mention].join(" ")), ...c.formations.map((e) => e.intitule + " " + e.organisme)].join(" "); }
+function texteCV(c) { return [c.titre, c.resume, ...c.competences, ...(c.informatique || []).map((e) => e.logiciel + " " + (e.detail || "")), ...(c.projets || []).map((e) => e.titre), ...c.experiences.map((e) => [e.poste, e.entreprise, e.description, e.missions].join(" ")), ...c.cursus.map((e) => [e.diplome, e.etablissement, e.mention].join(" ")), ...c.formations.map((e) => e.intitule + " " + e.organisme)].join(" "); }
 function correspondance(c, cles) { const t = racines(texteCV(c)); const trouves = cles.filter((k) => t.has(k.r)); return { pct: cles.length ? Math.round(trouves.length / cles.length * 100) : 0, trouves, manquants: cles.filter((k) => !t.has(k.r)) }; }
 function pertinence(texte, cles) { const t = racines(texte); return cles.filter((k) => t.has(k.r)).length; }
 function preparerAdaptation(o) {
