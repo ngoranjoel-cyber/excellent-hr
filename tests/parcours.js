@@ -73,6 +73,9 @@ async function creerOrg(p, nom, ville, secteur) {
   await R.click('#nav button:has-text("Offres")'); await pause(R);
   await R.click('button:has-text("+ Publier une offre")');
   await R.fill("#of-titre", "Ingénieur procédés gaz junior"); await R.fill("#of-desc", "Suivi des installations de traitement du gaz, génie pétrolier, sécurité HSE.");
+  await R.click('.modal button:has-text("Proposer depuis la description")'); await pause(R, 300);
+  ok((await R.inputValue("#of-comp")).length > 5, "entreprise : compétences proposées depuis la description");
+  await R.fill("#of-comp", "Génie pétrolier, HYSYS, Traitement du gaz, HSE"); await R.selectOption("#of-niv", "Bac+5"); await R.fill("#of-lang", "Anglais"); await R.fill("#of-slt", "2");
   await R.click('.modal button:has-text("Publier")'); await pause(R, 1200);
   ok((await texte(R)).includes("Ingénieur procédés gaz junior"), "entreprise : offre publiée");
   await photo(R, "entreprise-offres");
@@ -136,14 +139,34 @@ async function creerOrg(p, nom, ville, secteur) {
   await E.click('button:has-text("Valider")'); await pause(E, 1200);
   ok((await texte(E)).includes("✔ Validé"), "école : diplôme validé");
 
-  /* 5. L'entreprise présélectionne, valide la short-list et embauche */
+  /* 5. L'entreprise voit le CV analysé, la short-list automatique, ajoute des CV reçus par e-mail */
   await R.click('#nav button:has-text("Candidatures")'); await pause(R, 1300);
+  ok((await texte(R)).includes("Short-list automatique") && /\d\/4 compétences/.test(await R.textContent(".liste-cand")), "entreprise : CV analysé dès son arrivée (compétences de la fiche de poste)");
+  ok((await R.textContent(".sl-panneau")).includes("Henri-Joel KOUADIO"), "entreprise : le candidat est dans la short-list automatique");
+  await R.click('.candidat button:has-text("Analyse")'); await pause(R, 500);
+  const an = await R.textContent(".modal");
+  ok(an.includes("Analyse du CV face à la fiche de poste") && an.includes("HYSYS") && an.includes("Bac+5") && an.includes("Points forts"), "entreprise : détail de l'analyse (compétences, niveau, points forts)");
+  await photo(R, "entreprise-analyse");
+  await R.click('.modal button:has-text("Fermer")');
+  await R.click('button:has-text("Ajouter des CV reçus")');
+  await R.setInputFiles("#cv-recus", [
+    { name: "cv-awa.txt", mimeType: "text/plain", buffer: Buffer.from("AWA TRAORÉ\nIngénieure procédés\nawa.traore@mail.ci | 07 07 07 07 07\n\nEXPÉRIENCES PROFESSIONNELLES\nIngénieure procédés — Petroci\n2019 – Présent\nTraitement du gaz, simulation HYSYS, génie pétrolier, sécurité HSE\n\nFORMATION\nDiplôme d'Ingénieur Génie pétrolier — INP-HB\n2014 – 2019\n\nLANGUES\nAnglais : courant") },
+    { name: "cv-scan.txt", mimeType: "text/plain", buffer: Buffer.from("   ") }]);
+  await R.waitForSelector("#cv-recus-suivi .ligne:nth-child(2) .sq", { timeout: 15000 });
+  const suivi = await R.textContent("#cv-recus-suivi");
+  ok(/AWA TRAOR[ÉE]/i.test(suivi) && /\d+\/100/.test(suivi) && suivi.includes("aucun texte lisible"), "entreprise : CV reçus par e-mail lus, analysés (et fichier illisible signalé)");
+  await photo(R, "entreprise-cv-recus");
+  await R.click('.modal button:has-text("Terminer")'); await pause(R, 1300);
+  ok((await R.textContent(".sl-panneau")).match(/AWA TRAOR/i) && (await R.textContent(".liste-cand")).includes("CV reçu hors application"), "entreprise : CV externe classé et entré dans la short-list");
+  await photo(R, "entreprise-shortlist");
+
+  /* 5b. L'entreprise présélectionne, valide la short-list et embauche */
   ok((await texte(R)).includes("Henri-Joel KOUADIO") && (await texte(R)).includes("✔ Diplôme vérifié"), "entreprise : candidat classé, diplôme vérifié visible");
-  await R.check('.liste-cand input[type=checkbox]'); await pause(R, 1200);
+  await R.check('.candidat:has-text("Henri-Joel KOUADIO") input[type=checkbox]'); await pause(R, 1200);
   await R.click('button:has-text("Valider la short-list")'); await R.click('.modal button:has-text("Confirmer")'); await pause(R, 1200);
   ok((await texte(R)).includes("Présélectionné(e)"), "entreprise : short-list validée");
   await photo(R, "entreprise-candidatures");
-  await R.click('button:has-text("Détail")'); await pause(R, 500);
+  await R.click('.candidat:has-text("Henri-Joel KOUADIO") button:has-text("Analyse")'); await pause(R, 500);
   await photo(R, "entreprise-detail");
   await R.click('.modal button:has-text("Voir le CV")'); await pause(R, 600);
   ok((await R.textContent(".modal")).includes("Foxtrot International") && (await R.textContent(".modal")).includes("Ingénieur procédés gaz junior"), "entreprise : voit le CV adapté joint à la candidature");

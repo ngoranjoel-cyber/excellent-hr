@@ -19,6 +19,8 @@ Le parcours est relié de bout en bout : un candidat retenu devient salarié de 
 
 **Sécurité :** chaque entreprise ne voit que ses offres, ses candidats et son personnel ; une école ne voit que les diplômes déclarés chez elle ; un candidat ne peut pas modifier son score ni son statut. Ces règles sont appliquées par la base de données elle-même (Row Level Security), pas seulement par l'écran.
 
+**Analyse des CV et short-list automatique :** chaque offre a ses critères (compétences recherchées, expérience minimale, niveau de diplôme, langues, taille de la short-list, score minimal). Dès qu'un CV arrive — candidature d'un inscrit, ou CV reçu par e-mail que le recruteur dépose (PDF, Word, texte) — la base de données le compare à la fiche de poste : score sur 100 (compétences 45 %, expérience 25 %, diplôme 20 %, langues 10 %), compétences trouvées et manquantes, années d'expérience, niveau reconnu, points forts et points à vérifier. Le candidat est aussitôt classé et la short-list de l'offre se recalcule ; l'écran du recruteur se met à jour tout seul. Quand l'entretien IA est passé, le score global devient 60 % CV + 40 % entretien. Le recruteur peut ajouter ou retirer un candidat à la main, puis valide la short-list. C'est une comparaison transparente (mots, années, niveaux), pas une IA : la décision reste humaine.
+
 **Score IA :** le score est encore **simulé** (estimation simple selon la longueur et la précision des réponses). Il pourra être remplacé par un vrai modèle d'IA. La décision revient toujours à un recruteur.
 
 ## Installation (une seule fois, environ 15 minutes)
@@ -26,6 +28,7 @@ Le parcours est relié de bout en bout : un candidat retenu devient salarié de 
 ### 1. Créer la base de données
 1. Sur [supabase.com](https://supabase.com), créez un **nouveau projet** (gratuit) nommé `excellent-hr`. Région conseillée : Europe (Paris ou Francfort).
 2. Menu **SQL Editor → New query** : copiez tout le contenu de `supabase/schema.sql`, puis cliquez sur **Run**. Le message doit être « Success ».
+3. Base déjà installée avant décembre 2026 : lancez aussi, une seule fois, `supabase/mise-a-jour-analyse-cv.sql` (analyse des CV et short-list automatique).
 
 ### 2. Régler la connexion
 1. **Authentication → Sign In / Providers → Email** : laissez « Email » activé. Pour vos premiers essais, vous pouvez désactiver « Confirm email » ; réactivez-le avant l'ouverture au public.
@@ -67,4 +70,5 @@ excellent-hr/
 
 ## Essais
 - Règles d'accès : `psql -d <base> -f supabase/tests/supabase_simule.sql -f supabase/schema.sql -f supabase/tests/scenario.sql` → « TOUT EST OK ».
+- Analyse des CV et short-list : `psql -d <base> -f supabase/tests/supabase_simule.sql -f supabase/schema.sql -f supabase/tests/analyse.sql` → « ANALYSE : TOUT EST OK ».
 - Parcours dans le navigateur (école, entreprise, candidat, concurrent ; de l'inscription au congé validé) : `sh tests/lancer.sh` (PostgreSQL + Playwright requis) → « TOUT EST OK ».

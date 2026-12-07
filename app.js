@@ -472,10 +472,10 @@ VIEWS.tableau = async () => {
   const [offres, employes] = await Promise.all([SB.lire("offres", "org_id=eq." + ME.org.id + "&order=cree_le.desc"), SB.lire("employes", "org_id=eq." + ME.org.id)]);
   const cands = offres.length ? await SB.lire("candidatures", "offre_id=" + inListe(offres.map((o) => o.id)) + "&order=cree_le.desc") : [];
   const conges = employes.length ? await SB.lire("conges", "employe_id=" + inListe(employes.map((e) => e.id)) + "&statut=eq." + encodeURIComponent("En attente")) : [];
-  const ids = [...new Set(cands.slice(0, 6).map((c) => c.user_id))];
+  const ids = [...new Set(cands.slice(0, 6).map((c) => c.user_id).filter(Boolean))];
   const profils = ids.length ? await SB.lire("profils", "id=" + inListe(ids)) : [];
   const P = Object.fromEntries(profils.map((p) => [p.id, p]));
-  const notes = cands.filter((c) => c.scores).map((c) => scoreDe(c, offres.find((o) => o.id === c.offre_id).poids));
+  const notes = cands.filter((c) => c.score_global != null || c.scores).map((c) => c.score_global ?? scoreDe(c, offres.find((o) => o.id === c.offre_id).poids));
   const moy = notes.length ? Math.round(notes.reduce((a, b) => a + b, 0) / notes.length) : 0;
   const crit = [0, 1, 2, 3].map((i) => { const l = cands.filter((c) => c.scores).map((c) => c.scores[i]); return l.length ? Math.round(l.reduce((a, b) => a + b, 0) / l.length) : 0; });
   const ouvertes = offres.filter((o) => o.statut === "ouverte");
@@ -504,7 +504,7 @@ VIEWS.tableau = async () => {
    <p class="small muted" style="margin:8px 0 0">Meilleur, moyen et plus faible score des entretiens terminés ; barres : entretiens passés par offre.</p>
   </div>
   <div class="card"><h3>Dernières candidatures</h3>
-   ${cands.slice(0, 6).map((c) => { const o = offres.find((x) => x.id === c.offre_id); return `<div class="ligne" style="cursor:pointer" onclick="offreChoisie='${o.id}';go('recruteur')"><span style="color:var(--muted)">${ico("idee", 16)}</span><div class="sp"><b>${esc(nomComplet(P[c.user_id]))}</b><div class="small muted">${esc(o.titre)}</div></div>${c.scores ? `<b>${scoreDe(c, o.poids)}</b>` : ""}<span class="pill ${STATUTS[c.statut] || "p-gray"}">${esc(c.statut)}</span></div>`; }).join("") || '<div class="vide">Aucune candidature pour le moment.</div>'}
+   ${cands.slice(0, 6).map((c) => { const o = offres.find((x) => x.id === c.offre_id); return `<div class="ligne" style="cursor:pointer" onclick="offreChoisie='${o.id}';go('recruteur')"><span style="color:var(--muted)">${ico("idee", 16)}</span><div class="sp"><b>${esc(c.externe ? c.externe.nom : nomComplet(P[c.user_id]))}</b><div class="small muted">${esc(o.titre)}</div></div>${c.score_global != null ? `<b>${c.score_global}</b>` : c.scores ? `<b>${scoreDe(c, o.poids)}</b>` : ""}<span class="pill ${STATUTS[c.statut] || "p-gray"}">${esc(c.statut)}</span></div>`; }).join("") || '<div class="vide">Aucune candidature pour le moment.</div>'}
   </div>
  </div>
  <div class="grid" style="gap:16px;align-content:start">
@@ -541,7 +541,7 @@ VIEWS.recruteur = async () => {
   if (!offres.length) return `<h1>Candidatures</h1><p class="sub">Publiez d'abord une offre.</p><div class="card vide"><button class="btn bleu" onclick="go('offres')">Mes offres</button></div>`;
   const o = offres.find((x) => x.id === offreChoisie) || offres[0]; offreChoisie = o.id;
   const toutes = await SB.lire("candidatures", "offre_id=eq." + o.id);
-  const ids = toutes.map((c) => c.user_id);
+  const ids = toutes.map((c) => c.user_id).filter(Boolean);
   const [profils, diplomes] = ids.length ? await Promise.all([SB.lire("profils", "id=" + inListe(ids)), SB.lire("diplomes", "user_id=" + inListe(ids) + "&statut=eq.valide")]) : [[], []];
   const emps = await SB.lire("employes", "org_id=eq." + ME.org.id + "&select=candidature_id");
   PRE = { o, toutes, profils: Object.fromEntries(profils.map((p) => [p.id, p])), verifies: new Set(diplomes.map((d) => d.user_id)), embauches: new Set(emps.map((e) => e.candidature_id)) };
@@ -553,15 +553,17 @@ VIEWS.recruteur = async () => {
     [toutes.filter((c) => ["Présélectionné(e)", "Retenu(e)"].includes(c.statut)).length, "Proposition"],
     [embauches, "Recrutement"]];
   const f = filtreRecr, q = f.q.toLowerCase();
-  let list = toutes.map((c) => ({ c, p: PRE.profils[c.user_id], s: c.scores ? scoreDe(c, o.poids) : null }))
-    .filter(({ c, p }) => (!q || (nomComplet(p) + " " + (p?.formation || "")).toLowerCase().includes(q)) && (!f.verifie || PRE.verifies.has(c.user_id)) && (!f.statut || c.statut === f.statut));
-  list.sort((a, b) => f.tri === "nom" ? nomComplet(a.p).localeCompare(nomComplet(b.p)) : (b.s ?? -1) - (a.s ?? -1));
-  const nb = toutes.filter((c) => c.shortlist && c.statut === "Entretien IA passé").length;
+  let list = toutes.map((c) => ({ c, p: PRE.profils[c.user_id], s: scoreCand(c) }))
+    .filter(({ c, p }) => (!q || (nomCand(c) + " " + (p?.formation || "") + " " + (c.analyse_cv?.competences?.trouvees || []).join(" ")).toLowerCase().includes(q)) && (!f.verifie || PRE.verifies.has(c.user_id)) && (!f.statut || c.statut === f.statut));
+  list.sort((a, b) => f.tri === "nom" ? nomCand(a.c).localeCompare(nomCand(b.c)) : (a.c.rang ?? 9999) - (b.c.rang ?? 9999) || (b.s ?? -1) - (a.s ?? -1));
+  const nb = toutes.filter((c) => c.shortlist && SL_OK.includes(c.statut)).length;
+  surveillerOffre(o.id, toutes);
   const puces = [f.tri === "score" ? "Trier par score" : "Trier par nom", f.verifie ? "Diplôme vérifié" : "", f.statut, f.q ? "« " + f.q + " »" : ""].filter(Boolean);
   return `<div class="entete"><div><h1>Candidatures</h1>
  <select onchange="offreChoisie=this.value;render()" style="max-width:420px;margin-top:6px;font-weight:700;color:var(--nuit)">${offres.map((x) => `<option value="${x.id}" ${x.id === o.id ? "selected" : ""}>${esc(x.titre)}${x.statut === "fermee" ? " (fermée)" : ""}</option>`).join("")}</select></div>
  <button class="btn ghost" onclick="ouvrirPoids()">Grille d'évaluation</button>
  <button class="btn bleu" ${o.shortlist_validee || !nb ? "disabled" : ""} onclick="validerSL()">${o.shortlist_validee ? "Short-list validée ✔" : "Valider la short-list (" + nb + ")"}</button></div>
+${panneauShortlist(o, toutes)}
 <div class="entonnoir">${etapes.map(([n, l]) => `<div class="et ${n ? "on" : ""}"><div class="n">${n || "–"}</div><div class="l">${l}</div></div>`).join("")}</div>
 <div class="recr">
  <div class="card filtres"><h3>Filtres :</h3>
@@ -570,21 +572,23 @@ VIEWS.recruteur = async () => {
   <label for="r-st">Statut</label><select id="r-st" onchange="filtreRecr.statut=this.value;render()"><option value="">Tous</option>${Object.keys(STATUTS).map((s) => `<option ${f.statut === s ? "selected" : ""}>${s}</option>`).join("")}</select>
   <label style="display:flex;gap:8px;align-items:center;color:var(--ink);font-weight:500;margin-top:14px"><input type="checkbox" ${f.verifie ? "checked" : ""} onchange="filtreRecr.verifie=this.checked;render()"> Diplôme vérifié seulement</label>
   ${puces.length > 1 || f.q ? `<button class="btn ghost sm" style="margin-top:14px" onclick="filtreRecr={q:'',tri:'score',verifie:false,statut:''};render()">Effacer les filtres</button>` : ""}
-  <p class="small muted" style="margin:16px 0 0">Score : estimation simple (sans IA réelle). Lisez les réponses avant de décider.</p>
+  <p class="small muted" style="margin:16px 0 0">Score : analyse du CV face à la fiche de poste (60 %) et entretien (40 %) quand il est passé. C'est une comparaison automatique, pas une IA : lisez le CV avant de décider.</p>
  </div>
  <div>
-  <div class="barre-recherche"><input type="search" id="r-q" placeholder="Nom, formation…" value="${esc(f.q)}" onkeydown="if(event.key==='Enter'){filtreRecr.q=this.value.trim();render()}"><button class="btn" onclick="filtreRecr.q=$('#r-q').value.trim();render()">Rechercher</button></div>
-  <div class="liste-cand">${list.length ? list.map(({ c, p, s }) => { const emb = PRE.embauches.has(c.id); return `<div class="candidat ${c.shortlist ? "sel" : ""}">
-   <input type="checkbox" title="Short-list" ${c.shortlist ? "checked" : ""} ${o.shortlist_validee || c.statut !== "Entretien IA passé" ? "disabled" : ""} onchange="basculerSL('${c.id}',this)">
+  <div class="barre-recherche"><input type="search" id="r-q" placeholder="Nom, formation, compétence…" value="${esc(f.q)}" onkeydown="if(event.key==='Enter'){filtreRecr.q=this.value.trim();render()}"><button class="btn" onclick="filtreRecr.q=$('#r-q').value.trim();render()">Rechercher</button></div>
+  <div class="liste-cand">${list.length ? list.map(({ c, p, s }) => { const emb = PRE.embauches.has(c.id), tel = p?.telephone || c.externe?.telephone || ""; return `<div class="candidat ${c.shortlist ? "sel" : ""}">
+   <input type="checkbox" title="${c.sl_force === true ? "Ajouté(e) par vous à la short-list" : c.sl_force === false ? "Retiré(e) par vous de la short-list" : "Short-list automatique"}" ${c.shortlist ? "checked" : ""} ${o.shortlist_validee || !SL_OK.includes(c.statut) ? "disabled" : ""} onchange="basculerSL('${c.id}',this)">
    ${carre(s)}
-   <div class="avatar">${esc(initiales(nomComplet(p)))}</div>
-   <div class="qui"><b>${esc(nomComplet(p))}</b><span class="small muted">${PRE.verifies.has(c.user_id) ? "✔ Diplôme vérifié" : "Diplôme non vérifié"}${p?.formation ? " · " + esc(p.formation) : ""}</span></div>
-   <span class="pill ${emb ? "p-green" : STATUTS[c.statut] || "p-gray"}">${emb ? "Recruté(e)" : esc(c.statut)}</span>
-   ${c.scores ? `<button class="btn sm ghost" onclick="detail('${c.id}')">${ico("oeil", 15)} Détail</button>` : ""}
+   <div class="avatar">${esc(initiales(nomCand(c)))}</div>
+   <div class="qui"><b>${c.rang ? `<span class="rang">${c.rang}</span>` : ""}${esc(nomCand(c))}${nouveau(c) ? ' <span class="pill p-gold">Nouveau</span>' : ""}${c.sl_force != null && !o.shortlist_validee ? ` <span class="pill p-gray" title="Choix manuel">${c.sl_force ? "ajouté par vous" : "retiré par vous"}</span>` : ""}</b><span class="small muted">${c.externe ? "CV reçu hors application" + (c.externe.fichier ? " · " + esc(c.externe.fichier) : "") : (PRE.verifies.has(c.user_id) ? "✔ Diplôme vérifié" : "Diplôme non vérifié") + (p?.formation ? " · " + esc(p.formation) : "")}</span>${pucesCV(c)}</div>
+   <span class="pill ${emb ? "p-green" : STATUTS[c.statut] || "p-gray"}">${emb ? "Recruté(e)" : c.externe && c.statut === "Entretien IA à passer" ? "CV reçu" : esc(c.statut)}</span>
+   <button class="btn sm ghost" onclick="detail('${c.id}')">${ico("oeil", 15)} Analyse</button>
    <div class="menu-act"><button class="ico-btn" onclick="menuAct(this)" title="Actions">${ico("points", 16)}</button><div class="menu">
-    ${c.scores ? `<button onclick="detail('${c.id}')">${ico("oeil", 16)} Voir les réponses</button>` : ""}
-    ${p?.telephone ? `<a href="tel:${esc(p.telephone.replace(/\s/g, ""))}">${ico("tel", 16)} Appeler</a><a href="sms:${esc(p.telephone.replace(/\s/g, ""))}">${ico("sms", 16)} Envoyer un SMS</a>` : `<span class="small muted" style="padding:8px 10px;display:block">Pas de téléphone renseigné</span>`}
-    ${c.scores && !emb ? `<button onclick="formEmbauche('${c.id}')">${ico("coche", 16)} Retenir et passer en RH</button>` : ""}
+    <button onclick="detail('${c.id}')">${ico("oeil", 16)} ${c.scores ? "Analyse et réponses" : "Analyse du CV"}</button>
+    ${c.sl_force != null && !o.shortlist_validee ? `<button onclick="slAuto('${c.id}')">${ico("idee", 16)} Revenir au choix automatique</button>` : ""}
+    ${tel ? `<a href="tel:${esc(tel.replace(/\s/g, ""))}">${ico("tel", 16)} Appeler</a><a href="sms:${esc(tel.replace(/\s/g, ""))}">${ico("sms", 16)} Envoyer un SMS</a>` : `<span class="small muted" style="padding:8px 10px;display:block">Pas de téléphone renseigné</span>`}
+    ${c.externe?.email ? `<a href="mailto:${esc(c.externe.email)}">${ico("sms", 16)} Écrire un e-mail</a>` : ""}
+    ${(c.scores || c.externe) && !emb && c.statut !== "Non retenu(e)" ? `<button onclick="formEmbauche('${c.id}')">${ico("coche", 16)} Retenir et passer en RH</button>` : ""}
     ${c.statut !== "Non retenu(e)" && !emb ? `<button onclick="refuser('${c.id}',null)">${ico("croix", 16)} Ne pas retenir</button>` : ""}
    </div></div>
   </div>`; }).join("") : '<div class="card vide">Aucune candidature ne correspond.</div>'}</div>
@@ -593,7 +597,7 @@ VIEWS.recruteur = async () => {
 };
 
 async function formOffre(id) {
-  const o = id ? (await SB.lire("offres", "id=eq." + id))[0] : { titre: "", ville: ME.org.ville || "", type: "Emploi", secteur: ME.org.secteur || "", description: "", limite: "", statut: "ouverte" };
+  const o = id ? (await SB.lire("offres", "id=eq." + id))[0] : { titre: "", ville: ME.org.ville || "", type: "Emploi", secteur: ME.org.secteur || "", description: "", limite: "", statut: "ouverte", competences: [], experience_min: 0, niveau: "", langues: [], sl_taille: 5, sl_seuil: 50 };
   modal(`<h2>${id ? "Modifier l'offre" : "Publier une offre"}</h2>
   <label for="of-titre">Intitulé du poste</label><input type="text" id="of-titre" value="${esc(o.titre)}" placeholder="Ingénieur(e) procédés junior">
   <div class="grid" style="grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:10px">
@@ -603,14 +607,23 @@ async function formOffre(id) {
   </div>
   <label for="of-sect" style="margin-top:10px">Secteur</label><input type="text" id="of-sect" value="${esc(o.secteur)}">
   <label for="of-desc" style="margin-top:10px">Description (missions, profil recherché)</label><textarea id="of-desc" maxlength="4000">${esc(o.description)}</textarea>
+  ${blocCriteres(o)}
   ${id ? `<label style="margin-top:10px;display:flex;gap:8px;color:var(--ink);font-weight:500"><input type="checkbox" id="of-ouv" ${o.statut === "ouverte" ? "checked" : ""}> Offre ouverte aux candidatures</label>` : ""}
   <div class="row" style="margin-top:14px">${id ? `<button class="btn red sm" onclick="supprimerOffre('${id}',this)">Supprimer</button>` : ""}<span class="sp"></span><button class="btn ghost" onclick="closeModal()">Annuler</button><button class="btn" onclick="enregistrerOffre(${id ? `'${id}'` : "null"},this)">${id ? "Enregistrer" : "Publier"}</button></div>`);
 }
 async function enregistrerOffre(id, b) {
   const v = { titre: valeur("of-titre"), ville: valeur("of-ville"), type: valeur("of-type"), secteur: valeur("of-sect"), description: valeur("of-desc"), limite: valeur("of-lim") || null };
   if (v.titre.length < 2) return toast("Indiquez l'intitulé du poste.");
-  if (id) { v.statut = $("#of-ouv").checked ? "ouverte" : "fermee"; await occupe(b, SB.modifier("offres", "id=eq." + id, v), "Offre enregistrée"); }
-  else { v.org_id = ME.org.id; await occupe(b, SB.ajouter("offres", v), "Offre publiée"); }
+  const cr = lireCriteres();
+  if (id) v.statut = $("#of-ouv").checked ? "ouverte" : "fermee"; else v.org_id = ME.org.id;
+  const envoi = (x) => id ? SB.modifier("offres", "id=eq." + id, x) : SB.ajouter("offres", x);
+  try { await occupe(b, envoi(Object.assign({}, v, cr)), id ? "Offre enregistrée : les CV sont réanalysés" : "Offre publiée"); }
+  catch (e) {
+    if (!/competences|experience_min|sl_taille|niveau|langues|sl_seuil|column|colonne/i.test(e.message || "")) return;
+    await occupe(b, envoi(v), id ? "Offre enregistrée" : "Offre publiée");
+    closeModal(); render();
+    return modal(`<h2>Critères non enregistrés</h2><p>L'offre est enregistrée, mais la base de données n'a pas encore l'analyse des CV. Lancez une fois le fichier <b>supabase/mise-a-jour-analyse-cv.sql</b> dans Supabase (SQL Editor), puis enregistrez à nouveau les critères.</p><div class="row"><span class="sp"></span><button class="btn" onclick="closeModal()">Compris</button></div>`);
+  }
   closeModal(); render();
 }
 function supprimerOffre(id) {
@@ -623,28 +636,163 @@ async function confirmerSupprOffre(id, b) { await occupe(b, SB.supprimer("offres
 const CRIT = ["Compétences techniques", "Expérience / mises en situation", "Communication", "Motivation / adéquation"];
 let PRE = null;
 const scoreDe = (c, p) => { if (!c.scores) return 0; const t = p.reduce((a, b) => a + b, 0) || 1; return Math.round(c.scores.reduce((a, s, i) => a + s * p[i], 0) / t); };
+const SL_OK = ["Entretien IA à passer", "Entretien IA passé"];
+const nomCand = (c) => c.externe ? (c.externe.nom || "Candidat") : nomComplet(PRE?.profils[c.user_id]);
+const scoreCand = (c) => c.score_global ?? (c.scores ? scoreDe(c, PRE.o.poids) : c.score_cv ?? null);
+const nouveau = (c) => Date.now() - new Date(c.cree_le).getTime() < 864e5;
+const fmtAns = (a) => String(a ?? 0).replace(/\.0$/, "").replace(".", ",");
+function pucesCV(c) {
+  const a = c.analyse_cv; if (!a) return "";
+  if (a.source === "Aucun CV") return '<div class="puces-cv"><span class="pc ko">Aucun CV</span></div>';
+  const k = a.competences || {}, n = (k.trouvees || []).length + (k.manquantes || []).length, e = a.experience || {}, nv = a.niveau || {};
+  return `<div class="puces-cv">${n ? `<span class="pc ${k.score >= 70 ? "ok" : k.score >= 40 ? "moy" : "ko"}">${(k.trouvees || []).length}/${n} compétences</span>` : ""}<span class="pc ${e.score >= 90 ? "ok" : e.score >= 50 ? "moy" : "ko"}">${fmtAns(e.annees)} an${e.annees >= 2 ? "s" : ""} d'exp.${e.en_lien ? " · " + e.en_lien + " en lien" : ""}</span><span class="pc ${nv.score >= 90 ? "ok" : nv.score >= 50 ? "moy" : "ko"}">${esc(nv.detecte === "non précisé" ? "Diplôme ?" : nv.detecte || "")}</span>${(a.langues?.manquantes || []).length ? `<span class="pc ko">${esc(a.langues.manquantes.join(", "))} ?</span>` : ""}</div>`;
+}
+function blocAnalyse(c) {
+  const a = c.analyse_cv;
+  if (!a) return `<div class="alert gold small">Ce CV n'a pas encore été analysé. Lancez <b>supabase/mise-a-jour-analyse-cv.sql</b> dans Supabase pour activer l'analyse.</div>`;
+  const ligne = (t, p, x, d) => `<div class="crit"><span>${t} <span class="muted">(${p} %)</span></span><div class="bar-h"><i style="width:${x}%"></i></div><b>${x}</b></div>${d ? `<div class="small muted" style="margin:-4px 0 8px">${d}</div>` : ""}`;
+  const k = a.competences, e = a.experience, n = a.niveau, l = a.langues;
+  const tags = (t, cl) => t.map((x) => `<span class="pc ${cl}">${esc(x)}</span>`).join("");
+  return `<h3 style="margin-top:12px">Analyse du CV face à la fiche de poste <span class="pill p-navy">${a.score}/100</span></h3>
+  <p class="small muted" style="margin:2px 0 10px">${esc(a.source || "")}${a.le ? " · analysé le " + fr(a.le) : ""}${c.scores ? " · score global = 60 % CV + 40 % entretien" : ""}</p>
+  ${ligne(k.tirees_de_la_description ? "Mots-clés de l'offre" : "Compétences recherchées", 45, k.score, (k.trouvees.length || k.manquantes.length) ? `<div class="puces-cv">${tags(k.trouvees, "ok")}${tags(k.manquantes, "ko barre")}</div>` : "")}
+  ${ligne("Expérience", 25, e.score, `${fmtAns(e.annees)} an(s) au total · ${e.nombre} expérience(s), dont ${e.en_lien} en lien avec le poste${e.minimum ? ` · minimum demandé : ${e.minimum} an(s)` : ""}`)}
+  ${ligne("Diplôme", 20, n.score, `Niveau trouvé : ${esc(n.detecte)}${n.demande ? ` · demandé : ${esc(n.demande)}` : ""}${n.verifie ? " · ✔ vérifié par l'école" : ""}`)}
+  ${ligne("Langues", 10, l.score, (l.trouvees.length || l.manquantes.length) ? `<div class="puces-cv">${tags(l.trouvees, "ok")}${tags(l.manquantes, "ko barre")}</div>` : "Aucune langue exigée")}
+  <div class="grid" style="grid-template-columns:1fr 1fr;gap:12px;margin-top:8px">
+   <div><b class="small" style="color:var(--green)">Points forts</b><ul class="small" style="margin:4px 0 0;padding-left:18px">${(a.forts || []).map((x) => `<li>${esc(x)}</li>`).join("") || "<li>—</li>"}</ul></div>
+   <div><b class="small" style="color:var(--red)">À vérifier en entretien</b><ul class="small" style="margin:4px 0 0;padding-left:18px">${(a.faibles || []).map((x) => `<li>${esc(x)}</li>`).join("") || "<li>Rien de particulier</li>"}</ul></div>
+  </div>`;
+}
+function panneauShortlist(o, toutes) {
+  const sl = toutes.filter((c) => c.shortlist && (SL_OK.includes(c.statut) || o.shortlist_validee)).sort((a, b) => (a.rang ?? 999) - (b.rang ?? 999));
+  const recus = toutes.length, analyses = toutes.filter((c) => c.analyse_cv).length;
+  const critere = [(o.competences || []).length ? (o.competences || []).length + " compétence(s)" : "mots-clés de la description", o.experience_min ? o.experience_min + " an(s) d'exp." : "", o.niveau || "", (o.langues || []).join(", ")].filter(Boolean).join(" · ");
+  return `<div class="card sl-panneau">
+  <div class="row" style="align-items:flex-start;gap:10px"><div class="sp"><h3 style="margin:0">${o.shortlist_validee ? "Short-list validée" : "Short-list automatique"} <span class="small muted">— ${sl.length}/${o.sl_taille ?? 5} place(s)${o.sl_seuil != null ? " · score minimal " + o.sl_seuil : ""}</span></h3>
+  <p class="small muted" style="margin:4px 0 0">${o.shortlist_validee ? "Validée : elle ne change plus quand de nouveaux CV arrivent." : `<span class="direct"></span>Se met à jour à chaque CV reçu · ${analyses}/${recus} CV analysé(s) · critères : ${esc(critere)}`}</p></div>
+  <button class="btn ghost sm" onclick="formOffre('${o.id}')">Critères</button><button class="btn sm" onclick="ajouterCVRecus()">${ico("plus", 15)} Ajouter des CV reçus</button></div>
+  ${sl.length ? `<div class="sl-liste">${sl.map((c) => `<div class="sl-item" onclick="detail('${c.id}')"><span class="rang">${c.rang ?? "–"}</span><div class="sp"><b>${esc(nomCand(c))}</b><div class="small muted">${esc((c.analyse_cv?.forts || [])[0] || (c.externe ? "CV reçu hors application" : ""))}</div></div><b class="sl-score">${scoreCand(c) ?? "–"}</b></div>`).join("")}</div>`
+  : `<p class="small muted" style="margin:12px 0 0">${recus ? "Aucun CV n'atteint encore le score minimal. La short-list se remplira dès qu'un CV correspondant arrivera." : "En attente des premiers CV. Chaque CV reçu sera analysé et classé aussitôt."}</p>`}
+ </div>`;
+}
+/* Surveillance de l'offre : les nouveaux CV apparaissent sans recharger la page */
+let SURV = null;
+function surveillerOffre(offre, toutes) {
+  if (SURV) clearInterval(SURV.t);
+  const sig = (l) => l.map((c) => [c.id, c.score_global, c.shortlist, c.rang, c.statut].join(":")).sort().join("|");
+  SURV = { offre, sig: sig(toutes), ids: new Set(toutes.map((c) => c.id)), t: null };
+  SURV.t = setInterval(async () => {
+    if (page !== "recruteur" || offreChoisie !== offre || !ME) { clearInterval(SURV.t); return; }
+    if (document.querySelector(".modal-bg") || document.hidden) return;
+    let l; try { l = await SB.lire("candidatures", "offre_id=eq." + offre + "&select=id,user_id,externe,score_global,score_cv,shortlist,rang,statut"); } catch (e) { return; }
+    if (!SURV || SURV.offre !== offre || sig(l) === SURV.sig) return;
+    const neufs = l.filter((c) => !SURV.ids.has(c.id));
+    if (neufs.length) {
+      const pr = neufs.filter((c) => c.user_id).length ? await SB.lire("profils", "id=" + inListe(neufs.map((c) => c.user_id).filter(Boolean))).catch(() => []) : [];
+      const nm = (c) => c.externe ? c.externe.nom : nomComplet(pr.find((p) => p.id === c.user_id));
+      toast(neufs.length === 1 ? `Nouveau CV analysé : ${nm(neufs[0])} — ${neufs[0].score_cv ?? "–"}/100${neufs[0].shortlist ? ", entre dans la short-list" : ""}` : `${neufs.length} nouveaux CV analysés, short-list mise à jour`);
+    } else toast("Short-list mise à jour");
+    render();
+  }, 12000);
+}
+async function slAuto(id) { await occupe(null, SB.rpc("shortlist_auto", { p_cand: id }), "Retour au choix automatique"); render(); }
+
+/* Critères de la fiche de poste */
+const NIVEAUX = ["", "Bac", "Bac+2", "Bac+3", "Bac+5", "Doctorat"];
+function blocCriteres(o) {
+  return `<div class="criteres"><div class="row"><b class="sp">Critères d'analyse des CV</b><button type="button" class="btn ghost sm" onclick="proposerCompetences()">Proposer depuis la description</button></div>
+  <p class="small muted" style="margin:2px 0 8px">Chaque CV reçu est comparé à ces critères dès son arrivée. Sans compétences saisies, les mots-clés de la description sont utilisés.</p>
+  <label for="of-comp">Compétences recherchées <span class="muted">(séparées par des virgules)</span></label><input type="text" id="of-comp" value="${esc((o.competences || []).join(", "))}" placeholder="Analyse des risques, ISO 45001, Audit HSE, Excel">
+  <div class="grid" style="grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:10px">
+   <div><label for="of-exp">Expérience minimale (ans)</label><input type="number" id="of-exp" min="0" max="40" value="${o.experience_min || 0}"></div>
+   <div><label for="of-niv">Niveau de diplôme</label><select id="of-niv">${NIVEAUX.map((n) => `<option value="${n}" ${(o.niveau || "") === n ? "selected" : ""}>${n || "Indifférent"}</option>`).join("")}</select></div>
+   <div><label for="of-lang">Langues exigées</label><input type="text" id="of-lang" value="${esc((o.langues || []).join(", "))}" placeholder="Anglais"></div>
+  </div>
+  <div class="grid" style="grid-template-columns:1fr 1fr;gap:10px;margin-top:10px">
+   <div><label for="of-slt">Taille de la short-list</label><input type="number" id="of-slt" min="1" max="50" value="${o.sl_taille ?? 5}"></div>
+   <div><label for="of-sls">Score minimal pour y entrer (sur 100)</label><input type="number" id="of-sls" min="0" max="100" step="5" value="${o.sl_seuil ?? 50}"></div>
+  </div></div>`;
+}
+const listeTexte = (t, max) => [...new Map(String(t || "").split(/[,;\n]+/).map((x) => x.trim().replace(/\s+/g, " ").slice(0, 60)).filter((x) => x.length >= 2).map((x) => [x.toLowerCase(), x])).values()].slice(0, max);
+const borne = (v, a, b, d) => { const n = parseInt(v, 10); return isNaN(n) ? d : Math.min(b, Math.max(a, n)); };
+function lireCriteres() {
+  return { competences: listeTexte(valeur("of-comp"), 30), experience_min: borne(valeur("of-exp"), 0, 40, 0), niveau: NIVEAUX.includes(valeur("of-niv")) ? valeur("of-niv") : "",
+    langues: listeTexte(valeur("of-lang"), 10), sl_taille: borne(valeur("of-slt"), 1, 50, 5), sl_seuil: borne(valeur("of-sls"), 0, 100, 50) };
+}
+const MOTS_VIDES = new Set("avec pour dans sans sous vous nous leur leurs votre notre elle elles sont etre avoir cette tout tous toute toutes plus moins tres bien aussi ainsi afin selon entre chez poste profil recherche recherchons recrute candidat candidate mission missions taches entreprise societe groupe equipe travail sein cadre niveau annee annees experience experiences minimum souhaite requis idealement dont comme faire assurer participer contribuer realiser gerer suivre mettre place oeuvre charge sera serez devra titulaire diplome formation bonne bonnes capacite connaissance connaissances maitrise sens esprit qualite qualites service services activite activites lieu contrat temps plein mois jours semaine heures junior senior".split(" "));
+function proposerCompetences() {
+  const d = valeur("of-desc"), t = valeur("of-titre");
+  if (d.length < 20) return toast("Écrivez d'abord la description du poste (missions, profil).");
+  const sans = (x) => x.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+  /* morceaux courts de la description (« analyses des risques », « audits ISO 45001 ») */
+  const morceaux = d.split(/[,;:.\n•●▪\-–()\/]+| et | ou /i).map((x) => x.trim().replace(/^(la |le |les |l'|des |du |de |d'|une |un |en |sur |maîtrise d[eu]s? |maitrise d[eu]s? |connaissance d[eu]s? |bonne |solide |expérience en |experience en |gestion d[eu]s? )+/i, "").trim())
+    .filter((x) => x.length >= 3 && x.length <= 40 && x.split(/\s+/).length <= 4 && !MOTS_VIDES.has(sans(x)) && !/^\d+$/.test(x));
+  const freq = {}; sans(t + " " + d).split(/[^a-z0-9+#]+/).filter((w) => w.length >= 4 && !MOTS_VIDES.has(w)).forEach((w) => { freq[w] = (freq[w] || 0) + 1; });
+  const parMot = Object.entries(freq).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([w]) => w.charAt(0).toUpperCase() + w.slice(1));
+  const deja = listeTexte(valeur("of-comp"), 30);
+  const prop = listeTexte([...deja, ...morceaux.map((x) => x.charAt(0).toUpperCase() + x.slice(1)), ...parMot].join(","), 12);
+  $("#of-comp").value = prop.join(", ");
+  toast("Compétences proposées : vérifiez-les avant d'enregistrer.");
+}
+
+/* CV reçus hors application (e-mail, clé USB…) : lus dans le navigateur, analysés par la base */
+function ajouterCVRecus() {
+  modal(`<h2>Ajouter des CV reçus</h2>
+  <p class="small muted">Pour les CV reçus par e-mail ou sur papier numérisé en PDF. Chaque fichier est lu dans votre navigateur, puis analysé face à la fiche de poste « ${esc(PRE.o.titre)} » et classé avec les autres candidats. La short-list se met à jour aussitôt.</p>
+  <label class="depot"><input type="file" id="cv-recus" accept=".pdf,.docx,.txt,application/pdf" multiple onchange="traiterCVRecus(this)">${ico("importer", 26)}<b>Choisir les CV</b><span class="small muted">PDF, Word (.docx) ou texte · plusieurs fichiers à la fois</span></label>
+  <div id="cv-recus-suivi" class="small" style="margin-top:12px"></div>
+  <div class="row" style="margin-top:14px"><span class="sp"></span><button class="btn" onclick="closeModal();render()">Terminer</button></div>`);
+}
+async function traiterCVRecus(inp) {
+  const fichiers = [...inp.files].slice(0, 30); inp.value = "";
+  const suivi = $("#cv-recus-suivi"), ligne = (h) => { const d = document.createElement("div"); d.className = "ligne"; d.innerHTML = h; suivi.appendChild(d); return d; };
+  for (const f of fichiers) {
+    const d = ligne(`<span class="sp">${esc(f.name)}</span><span class="muted">lecture…</span>`);
+    try {
+      if (f.size > 8e6) throw new Error("fichier trop lourd (8 Mo maximum)");
+      const n = f.name.toLowerCase(); let texte = "";
+      if (n.endsWith(".pdf") || f.type === "application/pdf") texte = (await lirePDF(f)).texte;
+      else if (n.endsWith(".docx")) texte = await texteDOCX(f);
+      else if (n.endsWith(".txt")) texte = await f.text();
+      else throw new Error("format non pris en charge (PDF, .docx ou .txt)");
+      if (texte.replace(/\s/g, "").length < 40) throw new Error("aucun texte lisible (CV scanné en image)");
+      const r = analyserCV(texte), cv = r.cv;
+      const nom = (r.nom || f.name.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ").replace(/\bcv\b/i, "").trim() || "Candidat").slice(0, 160);
+      cv.nom = nom; delete cv.photo;
+      const res = await SB.rpc("ajouter_cv_externe", { p_offre: PRE.o.id, p_nom: nom, p_email: cv.contact.email || "", p_telephone: cv.contact.telephone || "", p_cv: cv, p_fichier: f.name.slice(0, 160) });
+      d.innerHTML = `<span class="sq v"></span><span class="sp"><b>${esc(nom)}</b> <span class="muted">· ${esc(f.name)}</span></span><b>${res.score ?? "–"}/100</b>${res.shortlist ? ' <span class="pill p-green">short-list</span>' : ""}`;
+    } catch (e) {
+      d.innerHTML = `<span class="sq k"></span><span class="sp">${esc(f.name)}</span><span style="color:var(--red)">${esc(/ajouter_cv_externe|function|fonction/i.test(e.message || "") ? "lancez d'abord supabase/mise-a-jour-analyse-cv.sql" : e.message || "erreur")}</span>`;
+    }
+  }
+}
 async function basculerSL(id, cb) { cb.disabled = true; try { await occupe(null, SB.rpc("basculer_shortlist", { p_cand: id })); } catch (e) { } render(); }
 function validerSL() {
-  const sl = PRE.toutes.filter((c) => c.shortlist && c.statut === "Entretien IA passé");
-  modal(`<h2>Valider la short-list ?</h2><p>Les ${sl.length} candidat(e)s suivant(e)s passeront au statut « Présélectionné(e) » et le verront dans leur espace :</p><ul>${sl.map((c) => `<li>${esc(nomComplet(PRE.profils[c.user_id]))} — ${scoreDe(c, PRE.o.poids)}/100</li>`).join("")}</ul><p class="small muted">Les autres gardent le statut « Entretien IA passé » jusqu'à votre décision.</p><div class="row"><span class="sp"></span><button class="btn ghost" onclick="closeModal()">Annuler</button><button class="btn gold" onclick="confirmerSL(this)">Confirmer</button></div>`);
+  const sl = PRE.toutes.filter((c) => c.shortlist && SL_OK.includes(c.statut)).sort((a, b) => (a.rang ?? 999) - (b.rang ?? 999));
+  modal(`<h2>Valider la short-list ?</h2><p>Les ${sl.length} candidat(e)s suivant(e)s passeront au statut « Présélectionné(e) » (les inscrits le verront dans leur espace) :</p><ul>${sl.map((c) => `<li>${esc(nomCand(c))} — ${scoreCand(c) ?? "–"}/100${c.externe ? " (CV reçu hors application)" : ""}</li>`).join("")}</ul><p class="small muted">Une fois validée, la short-list ne bouge plus quand de nouveaux CV arrivent. Les autres candidats gardent leur statut jusqu'à votre décision.</p><div class="row"><span class="sp"></span><button class="btn ghost" onclick="closeModal()">Annuler</button><button class="btn gold" onclick="confirmerSL(this)">Confirmer</button></div>`);
 }
 async function confirmerSL(b) { await occupe(b, SB.rpc("valider_shortlist", { p_offre: PRE.o.id }), "Short-list validée"); closeModal(); render(); }
 function detail(id) {
-  const c = PRE.toutes.find((x) => x.id === id), p = PRE.profils[c.user_id], o = PRE.o, s = scoreDe(c, o.poids);
-  const Q = questions(o, ME.org.nom), emb = PRE.embauches.has(c.id);
-  modal(`<div class="row"><h2 class="sp" style="margin:0">${esc(nomComplet(p))}</h2><span class="score">${s}/100</span></div>
-  <p class="small muted">${esc(p?.formation || "")} · ${PRE.verifies.has(c.user_id) ? "✔ Diplôme vérifié par l'école" : "Diplôme non vérifié"}${p?.telephone ? " · " + esc(p.telephone) : ""}</p>
+  const c = PRE.toutes.find((x) => x.id === id), p = PRE.profils[c.user_id], o = PRE.o, s = scoreCand(c);
+  const Q = questions(o, ME.org.nom), emb = PRE.embauches.has(c.id), tel = p?.telephone || c.externe?.telephone || "";
+  const m = modal(`<div class="row"><h2 class="sp" style="margin:0">${c.rang ? `<span class="rang">${c.rang}</span>` : ""}${esc(nomCand(c))}</h2><span class="score">${s ?? "–"}/100</span></div>
+  <p class="small muted">${c.externe ? "CV reçu hors application" + (c.externe.email ? " · " + esc(c.externe.email) : "") : esc(p?.formation || "") + " · " + (PRE.verifies.has(c.user_id) ? "✔ Diplôme vérifié par l'école" : "Diplôme non vérifié")}${tel ? " · " + esc(tel) : ""}</p>
+  ${c.shortlist ? `<div class="alert green small" style="margin:8px 0">${o.shortlist_validee ? "Dans la short-list validée." : c.sl_force ? "Dans la short-list : ajouté(e) par vous." : `Dans la short-list automatique (rang ${c.rang} sur ${o.sl_taille} places).`}</div>` : ""}
+  ${blocAnalyse(c)}
+  ${c.scores ? `<h3 style="margin-top:16px">Entretien IA <span class="small muted">(compte pour 40 % du score)</span></h3>
   ${c.scores.map((v, i) => `<div class="crit"><span>${CRIT[i]} <span class="muted">(${o.poids[i]} %)</span></span><div class="bar-h"><i style="width:${v}%"></i></div><b>${v}</b></div>`).join("")}
   <p class="small muted" style="margin-top:8px">${esc(c.resume || "")}</p>
   <h3 style="margin-top:16px">Réponses à l'entretien</h3>
-  ${Q.map((q, i) => { const r = c.reponses[i] || {}; return `<p class="small" style="margin:10px 0 2px"><b>${i + 1}. ${esc(q.q)}</b></p><p class="small">${esc(r.r1 || "—")}</p><p class="small muted" style="margin:4px 0 2px"><i>${esc(q.relance)}</i></p><p class="small">${esc(r.r2 || "—")}</p>`; }).join("")}
+  ${Q.map((q, i) => { const r = c.reponses[i] || {}; return `<p class="small" style="margin:10px 0 2px"><b>${i + 1}. ${esc(q.q)}</b></p><p class="small">${esc(r.r1 || "—")}</p><p class="small muted" style="margin:4px 0 2px"><i>${esc(q.relance)}</i></p><p class="small">${esc(r.r2 || "—")}</p>`; }).join("")}` : c.externe ? "" : `<p class="small muted" style="margin-top:12px">Entretien IA pas encore passé : le score repose sur le CV seul.</p>`}
   <div class="row" style="margin-top:14px">${c.statut !== "Non retenu(e)" && !emb ? `<button class="btn ghost sm" onclick="refuser('${c.id}',this)">Ne pas retenir</button>` : ""}${c.cv ? `<button class="btn ghost sm" onclick="voirCVJoint('${c.id}')">${ico("cv", 15)} Voir le CV</button>` : ""}<span class="sp"></span><button class="btn ghost" onclick="closeModal()">Fermer</button>
-  <button class="btn" ${emb ? "disabled" : ""} onclick="formEmbauche('${c.id}')">${emb ? "Déjà dans le personnel" : "Retenir et passer en RH"}</button></div>`);
+  ${c.statut !== "Non retenu(e)" ? `<button class="btn" ${emb ? "disabled" : ""} onclick="formEmbauche('${c.id}')">${emb ? "Déjà dans le personnel" : "Retenir et passer en RH"}</button>` : ""}</div>`);
+  m.querySelector(".modal").classList.add("large");
 }
 async function refuser(id, b) { await occupe(b, SB.rpc("refuser_candidature", { p_cand: id }), "Candidature marquée « Non retenu(e) »"); closeModal(); render(); }
 function formEmbauche(id) {
   const o = PRE.o;
-  modal(`<h2>Retenir et passer en RH</h2><p class="small muted">${esc(nomComplet(PRE.profils[PRE.toutes.find((x) => x.id === id).user_id]))} sera ajouté(e) au personnel et pourra demander ses congés depuis son compte.</p>
+  modal(`<h2>Retenir et passer en RH</h2><p class="small muted">${esc(nomCand(PRE.toutes.find((x) => x.id === id)))} sera ajouté(e) au personnel et pourra demander ses congés depuis son compte.</p>
   <label for="e-poste">Poste</label><input type="text" id="e-poste" value="${esc(o.titre)}">
   <div class="grid" style="grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:10px">
    <div><label for="e-contrat">Contrat</label><select id="e-contrat">${["CDI", "CDD", "Stage", "Alternance"].map((t) => `<option ${t === (o.type === "Stage" ? "Stage" : o.type === "Alternance" ? "Alternance" : "CDD") ? "selected" : ""}>${t}</option>`).join("")}</select></div>
