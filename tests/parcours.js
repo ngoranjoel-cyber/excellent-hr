@@ -221,6 +221,20 @@ async function creerOrg(p, nom, ville, secteur) {
   await C.fill("#f-mdp", "motdepasse1"); await C.click('.card button.btn:has-text("Se connecter")'); await pause(C, 1300);
   ok((await texte(C)).includes("Espace Diplômés"), "connexion : retour dans l'espace");
 
+  /* 8 bis. Effacer tout le contenu du CV (annuler puis confirmer) */
+  await C.click('#nav button:has-text("Mon CV")'); await pause(C, 1200);
+  await C.click('button:has-text("Tout effacer")'); await pause(C, 400);
+  ok((await C.textContent(".modal")).includes("Effacer tout le CV"), "CV : demande de confirmation avant d'effacer");
+  await photo(C, "cv-effacer-confirmation");
+  await C.click('.modal button:has-text("Annuler")'); await pause(C, 400);
+  ok((await C.textContent("#cv-apercu")).includes("Foxtrot"), "CV : annuler ne change rien");
+  await C.click('button:has-text("Tout effacer")'); await pause(C, 400);
+  await C.click('#btn-effacer-cv'); await pause(C, 1500);
+  ok((await C.textContent("#toast")).includes("effacé") && !(await C.textContent("#cv-apercu")).includes("Foxtrot") && (await C.textContent("#cv-compl")).trim() === "0 %", "CV : tout le contenu effacé");
+  await C.reload(); await pause(C, 1300); await C.click('#nav button:has-text("Mon CV")'); await pause(C, 1200);
+  ok(!(await C.textContent("#cv-apercu")).includes("Foxtrot") && (await C.$$eval(".cv-entree", (l) => l.length)) === 0, "CV : l'effacement est bien enregistré");
+  await photo(C, "cv-efface");
+
   /* 9. (local seulement) Import de vrais CV PDF : CV_PDF="a.pdf,b.pdf" et pdf.js servi dans /pdfjs/ */
   if (process.env.CV_PDF) {
     await C.addInitScript(() => { import("/pdfjs/pdf.mjs").then((m) => { m.GlobalWorkerOptions.workerSrc = "/pdfjs/pdf.worker.mjs"; window.pdfjsLib = m; }); });

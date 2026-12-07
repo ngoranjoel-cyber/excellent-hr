@@ -180,7 +180,7 @@ async function choisirPhoto(inp) {
 VIEWS.cv = async () => {
   await chargerCV();
   const c = CVD;
-  return bandeau("", "Mon profil &amp; CV", `<label class="btn ghost-blanc" style="cursor:pointer">${ico("importer", 16)} Importer mon CV<input type="file" id="cv-fichier" accept=".pdf,.docx,.txt,application/pdf" hidden onchange="importerCV(this)"></label><button class="btn" onclick="enregistrerCV(this)">Enregistrer</button>`) + `
+  return bandeau("", "Mon profil &amp; CV", `<label class="btn ghost-blanc" style="cursor:pointer">${ico("importer", 16)} Importer mon CV<input type="file" id="cv-fichier" accept=".pdf,.docx,.txt,application/pdf" hidden onchange="importerCV(this)"></label><button class="btn ghost-blanc attention" onclick="demanderEffacerCV()">${ico("croix", 16)} Tout effacer</button><button class="btn" onclick="enregistrerCV(this)">Enregistrer</button>`) + `
 ${CV_INDISPO ? '<div class="alert gold" style="margin-bottom:14px"><b>Base de données à mettre à jour.</b> Vous pouvez remplir et télécharger votre CV, mais pas encore l\'enregistrer : l\'administrateur doit lancer <code>supabase/mise-a-jour-cv.sql</code> dans Supabase.</div>' : ""}
 <div class="cv-barre"><span>${ico("cv", 18)} CV complété à <b id="cv-compl">${cvCompletude(c)} %</b></span><span id="cv-etat" class="cv-etat">Tout est enregistré</span><span class="sp"></span><span class="small muted">Astuce : importez votre CV (PDF ou Word) pour remplir les rubriques automatiquement, puis vérifiez.</span></div>
 <div class="cv-page">
@@ -721,6 +721,18 @@ async function importerCV(inp) {
   ${ligne("Titre", c.titre ? true : 0)}${ligne("Résumé", c.resume ? true : 0)}${ligne("Coordonnées", [c.contact.email, c.contact.telephone, c.contact.ville].filter(Boolean).length)}${ligne("Expériences", c.experiences.length)}${ligne("Cursus scolaire", c.cursus.length)}${ligne("Formations et certifications", c.formations.length)}${ligne("Domaines clés / compétences", c.competences.length)}${ligne("Informatique", c.informatique.length)}${ligne("Langues", c.langues.length)}${ligne("Projets et réalisations", c.projets.length)}${ligne("Références", c.references.length)}${c.interets.length ? ligne("Centres d'intérêt", c.interets.length) : ""}
   ${IMPORT.rubriques.length ? `<p class="small" style="margin:10px 0 0">Mise en page reconnue : nous appliquons le modèle <b>${CV_MODELES[IMPORT.modele][0]}</b> (vous pourrez en changer).</p>` : '<div class="alert gold" style="margin-top:10px">Nous n\'avons pas reconnu les titres de rubriques de ce CV : le texte a été placé dans le résumé. Répartissez-le dans les rubriques.</div>'}
   <div class="row" style="margin-top:16px"><button class="btn ghost" onclick="closeModal()">Annuler</button><span class="sp"></span>${existe ? `<button class="btn ghost" onclick="appliquerImport('completer',this)">Compléter mon CV actuel</button>` : ""}<button class="btn" onclick="appliquerImport('remplacer',this)">${existe ? "Remplacer mon CV" : "Remplir mon CV"}</button></div>`);
+}
+/* ---------- Effacer tout le contenu du CV ---------- */
+function demanderEffacerCV() {
+  modal(`<h2>Effacer tout le CV ?</h2><p>Toutes les rubriques seront vidées : profil, photo, coordonnées, expériences, diplômes, formations, compétences, logiciels, langues, projets, références et centres d'intérêt. Le modèle et les couleurs choisis sont conservés.</p>
+  <p class="small muted">${CV_INDISPO ? "Le CV sera vidé sur cet écran." : "Le CV vide sera enregistré tout de suite : l'ancien contenu ne pourra pas être récupéré, sauf en réimportant votre fichier."}</p>
+  <div class="row" style="margin-top:16px"><button class="btn ghost" onclick="closeModal()">Annuler</button><span class="sp"></span><button class="btn red" id="btn-effacer-cv" onclick="effacerCV(this)">Oui, tout effacer</button></div>`);
+}
+async function effacerCV(b) {
+  CVD = CV_VIDE();
+  if (!CV_INDISPO) await enregistrerCV(b, true);
+  closeModal(); render();
+  toast("Le contenu du CV a été effacé.");
 }
 async function appliquerImport(mode, b) {
   const n = IMPORT.cv;
