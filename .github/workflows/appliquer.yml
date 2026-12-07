@@ -1,0 +1,29 @@
+name: Appliquer une mise à jour
+
+on:
+  push:
+    branches: [main]
+    paths: ['outils/maj/patch.b64']
+
+permissions:
+  contents: write
+  pages: write
+
+jobs:
+  appliquer:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Appliquer les changements (avec vérification)
+        run: python3 outils/maj/appliquer.py
+      - name: Enregistrer
+        run: |
+          git config user.name "ngoranjoel-cyber"
+          git config user.email "ngoranjoel-cyber@users.noreply.github.com"
+          git add -A
+          git commit -m "$(git log -1 --format=%s -- outils/maj/patch.b64 | sed 's/^Mise à jour : //')"
+          git push
+      - name: Republier le site
+        run: gh api -X POST "repos/${{ github.repository }}/pages/builds" || true
+        env:
+          GH_TOKEN: ${{ github.token }}
