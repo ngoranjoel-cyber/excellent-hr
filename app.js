@@ -41,6 +41,7 @@ async function chargerMoi() {
     taches.push(SB.lire("organisations_codes", "org_id=eq." + p.org_id).then((l) => (ME.code = l[0]?.code || "")));
   }
   await Promise.all(taches);
+  if (typeof completerMoi === "function") await completerMoi();
 }
 const TYPES = { candidat: "Diplômé(e) ou étudiant(e)", entreprise: "Entreprise", ecole: "École ou université" };
 
@@ -106,9 +107,10 @@ function pages() {
   if (!ME) return [["accueil", "Accueil", "maison"], ["connexion", "Se connecter", "connexion"]];
   const t = ME.profil.type, l = [];
   if (t === "candidat") l.push(["candidat", "Mon espace", "maison"], ["cv", "Mon CV", "cv"], ["entretien", "Entretien IA", "entretien"]);
-  if (t === "entreprise") l.push(...(ME.org ? [["tableau", "Tableau de bord", "tdb"], ["offres", "Offres", "offres"], ["recruteur", "Candidatures", "candidats"], ["rh", "Personnel", "personnel"]] : [["organisation", "Mon entreprise", "orga"]]));
+  if (t === "entreprise") l.push(...(ME.org ? [["tableau", "Tableau de bord", "tdb"], ["offres", "Offres", "offres"], ["recruteur", "Candidatures", "candidats"], ["cvtheque", "CVthèque", "loupe"], ["rh", "Personnel", "personnel"]] : [["organisation", "Mon entreprise", "orga"]]));
   if (t === "ecole") l.push(ME.org ? ["ecole", "Insertion", "ecole"] : ["organisation", "Mon école", "orga"]);
   if (ME.employes.length) l.push(["employe", "Mes congés", "conges"]);
+  if (ME.admin) l.push(["admin", "Administration", "bouclier"]);
   l.push(["profil", "Profil", "profil"]);
   return l;
 }
@@ -127,19 +129,20 @@ function chercher(e) {
 async function render() {
   const liste = pages();
   const parent = CACHEES[page];
-  if (!liste.some(([k]) => k === page) && !(parent && liste.some(([k]) => k === parent))) page = liste[0][0];
+  const libre = ["cgu", "confidentialite"].includes(page) || (page === "messages" && ME && typeof APP !== "undefined" && APP.maj && ["candidat", "entreprise"].includes(ME.profil.type) && (ME.profil.type === "candidat" || ME.org));
+  if (!libre && !liste.some(([k]) => k === page) && !(parent && liste.some(([k]) => k === parent))) page = liste[0][0];
   const actif = parent || page;
   document.body.classList.toggle("public", !ME);
   $("#nav").innerHTML = ME ? liste.map(([k, l, i], idx) => `${idx === liste.length - 1 ? '<span class="sep"></span>' : ""}<button class="${k === actif ? "on" : ""}" onclick="go('${k}')" title="${l}">${ico(i, 22)}<span>${l}</span></button>`).join("") : "";
   $("#qui").innerHTML = ME
-    ? `<span class="avatar sm" title="${esc(ME.email || "")}" onclick="go('profil')">${esc(initiales(nomComplet(ME.profil)))}</span>`
+    ? `<span id="haut-notifs">${typeof boutonsHaut === "function" ? boutonsHaut() : ""}</span><span class="avatar sm" title="${esc(ME.email || "")}" onclick="go('profil')">${esc(initiales(nomComplet(ME.profil)))}</span>`
     : `<button class="btn ghost sm" onclick="go('accueil')">Accueil</button><button class="btn bleu sm" onclick="modeAuth='connexion';go('connexion')">Se connecter</button>`;
   const ch = $("#recherche");
   if (ch) { ch.disabled = !ME; ch.placeholder = !ME ? "Connectez-vous pour rechercher" : ME.profil.type === "candidat" ? "Rechercher une offre, une entreprise…" : ME.profil.type === "ecole" ? "Rechercher un diplômé par nom" : "Rechercher un candidat ou un collègue par nom"; }
   const n = ++rendu;
   $("#app").innerHTML = `<p class="muted">Chargement…</p>`;
   let html;
-  try { html = await VIEWS[page](); }
+  try { html = ME && ME.profil.bloque ? ecranBloque() : (typeof bandeauCGU === "function" ? bandeauCGU() : "") + await VIEWS[page](); }
   catch (e) {
     if (e.code === "session") { ME = null; html = await VIEWS.connexion(); page = "connexion"; }
     else html = `<div class="alert red"><b>Impossible d'afficher cette page.</b><div class="small">${esc(e.message)}</div><button class="btn sm" style="margin-top:10px" onclick="render()">Réessayer</button></div>`;
@@ -171,7 +174,8 @@ VIEWS.accueil = async () => `
   <div class="card space s2"><h3>Écoles &amp; universités</h3><p class="muted">Validation des diplômes déclarés par vos anciens élèves et suivi de leur insertion.</p></div>
   <div class="card space s3"><h3>Entreprises</h3><p class="muted">Offres, présélection par score, short-list à valider, puis dossiers du personnel, contrats et congés.</p></div>
 </div>
-<div class="alert navy" style="margin-top:22px"><b>L'IA recommande, l'humain décide.</b> Aucun candidat n'est rejeté automatiquement, et aucun critère lié au sexe, à l'âge, à l'origine, à la religion, à l'apparence ou à l'accent n'est utilisé.</div>`;
+<div class="alert navy" style="margin-top:22px"><b>L'IA recommande, l'humain décide.</b> Aucun candidat n'est rejeté automatiquement, et aucun critère lié au sexe, à l'âge, à l'origine, à la religion, à l'apparence ou à l'accent n'est utilisé.</div>
+${typeof piedLegal === "function" ? piedLegal() : ""}`;
 
 /* ---- Connexion / inscription ---- */
 let modeAuth = "connexion", typeChoisi = "candidat";
@@ -191,7 +195,7 @@ VIEWS.connexion = async () => {
    <label for="f-tel" style="margin-top:10px">Téléphone</label><input type="tel" id="f-tel" autocomplete="tel" placeholder="07 00 00 00 00">` : ""}
   <label for="f-email" style="margin-top:10px">E-mail</label><input type="email" id="f-email" autocomplete="email">
   <label for="f-mdp" style="margin-top:10px">Mot de passe${ins ? " (8 caractères au moins)" : ""}</label><input type="password" id="f-mdp" autocomplete="${ins ? "new-password" : "current-password"}">
-  ${ins ? `<label style="margin-top:12px;display:flex;gap:8px;align-items:flex-start;color:var(--ink);font-weight:500"><input type="checkbox" id="f-ok" style="margin-top:4px"> J'accepte que mes informations soient enregistrées par Excellent HR et partagées uniquement avec les entreprises à qui je postule, l'école où j'ai déclaré un diplôme et mon employeur.</label>` : ""}
+  ${ins ? `<label style="margin-top:12px;display:flex;gap:8px;align-items:flex-start;color:var(--ink);font-weight:500"><input type="checkbox" id="f-ok" style="margin-top:4px"> <span>J'accepte les <a href="#" onclick="go('cgu');return false">conditions d'utilisation</a> et que mes informations soient enregistrées par Excellent HR et partagées uniquement avec les entreprises à qui je postule, l'école où j'ai déclaré un diplôme et mon employeur (<a href="#" onclick="go('confidentialite');return false">confidentialité</a>).</span></label>` : ""}
   <button class="btn" style="width:100%;margin-top:14px" onclick="${ins ? "inscription(this)" : "connexion(this)"}">${ins ? "Créer mon compte" : "Se connecter"}</button>
   ${!ins ? `<p class="small" style="text-align:center;margin-top:12px"><a href="#" onclick="motDePasseOublie();return false">Mot de passe oublié ?</a></p>` : ""}
   <div id="msgAuth" style="margin-top:12px"></div>
@@ -226,7 +230,7 @@ async function renvoyerLien(a) {
 }
 document.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.matches && e.target.matches("#f-email,#f-mdp") && !$("#f-ok")) { const b = [...document.querySelectorAll("#app button")].find((x) => (x.getAttribute("onclick") || "").startsWith("connexion")); if (b) { e.preventDefault(); b.click(); } } });
 async function inscription(b) {
-  const d = { type: typeChoisi, prenoms: valeur("f-prenoms"), nom: valeur("f-nom"), telephone: valeur("f-tel") };
+  const d = { type: typeChoisi, prenoms: valeur("f-prenoms"), nom: valeur("f-nom"), telephone: valeur("f-tel"), cgu: "oui" };
   const email = valeur("f-email"), mdp = $("#f-mdp").value;
   if (!d.prenoms || !d.nom) return toast("Indiquez vos prénoms et votre nom.");
   if (!/^\S+@\S+\.\S+$/.test(email)) return toast("Adresse e-mail invalide.");
@@ -265,6 +269,7 @@ VIEWS.profil = async () => {
   <div class="card" style="margin-top:14px"><h3>Compte</h3>
    <label for="p-mdp">Nouveau mot de passe</label><div class="row"><input type="password" id="p-mdp" autocomplete="new-password" style="flex:1"><button class="btn ghost" onclick="changerMdp(this)">Changer</button></div>
    <div class="row" style="margin-top:16px"><button class="btn ghost" onclick="deconnexion()">Se déconnecter</button><span class="sp"></span><button class="btn red sm" onclick="supprimerCompte()">Supprimer mon compte</button></div></div>
+  ${typeof carteDonnees === "function" ? carteDonnees() : ""}
  </div>
 </div>`;
 };
@@ -280,13 +285,13 @@ async function lierEmploye(b) {
   await chargerMoi(); go("employe");
 }
 async function changerMdp(b) { const m = $("#p-mdp").value; if (m.length < 8) return toast("Au moins 8 caractères."); await occupe(b, SB.nouveauMotDePasse(m), "Mot de passe changé"); $("#p-mdp").value = ""; }
-function deconnexion() { SB.deconnecter(); ME = null; modeAuth = "connexion"; toast("Vous êtes déconnecté(e)"); go("accueil"); }
+function deconnexion() { if (typeof arreterNotifs === "function") arreterNotifs(); SB.deconnecter(); ME = null; modeAuth = "connexion"; toast("Vous êtes déconnecté(e)"); go("accueil"); }
 function supprimerCompte() {
   modal(`<h2>Supprimer votre compte ?</h2><p>Votre profil, vos diplômes déclarés, vos candidatures et vos demandes de congé seront effacés définitivement. Cette action ne peut pas être annulée.</p>
   <label for="conf-sup">Tapez SUPPRIMER pour confirmer</label><input type="text" id="conf-sup">
   <div class="row" style="margin-top:14px"><span class="sp"></span><button class="btn ghost" onclick="closeModal()">Annuler</button><button class="btn red" onclick="if(valeur('conf-sup')==='SUPPRIMER')confirmerSuppression(this);else toast('Tapez SUPPRIMER')">Supprimer</button></div>`);
 }
-async function confirmerSuppression(b) { await occupe(b, SB.rpc("supprimer_mon_compte")); SB.deconnecter(); ME = null; closeModal(); toast("Compte supprimé"); go("accueil"); }
+async function confirmerSuppression(b) { await occupe(b, SB.rpc("supprimer_mon_compte")); if (typeof arreterNotifs === "function") arreterNotifs(); SB.deconnecter(); ME = null; closeModal(); toast("Compte supprimé"); go("accueil"); }
 
 /* ---- Créer ou rejoindre son entreprise / école ---- */
 VIEWS.organisation = async () => {
@@ -355,6 +360,7 @@ VIEWS.candidat = async () => {
  ${tuile(aFaire.length, "entretiens à passer", "entretien")}
  ${tuile(presel, "présélections", "fusee")}
 </div>
+${APP.maj ? '<div data-charger="rdv-candidat"></div>' : ""}
 ${aFaire.map((c) => { const o = CAND.toutes.find((x) => x.id === c.offre_id) || {}; return `<div class="alert gold" style="margin-bottom:14px"><div class="row"><div class="sp"><b>Entretien IA à passer</b><div class="small">${esc(o.titre)} — ${esc(nomOrg(o.org_id))}${o.limite ? " · avant le " + fr(o.limite) : ""}</div></div><button class="btn bleu sm" onclick="ouvrirEntretien('${c.id}')">${ico("lecture", 16)} ${c.consentement ? "Reprendre l'entretien" : "Commencer l'entretien"}</button></div></div>`; }).join("")}
 <div class="grid g-tdb">
  <div class="card"><div class="row" style="margin-bottom:10px"><h3 class="sp" style="margin:0">Offres pour vous</h3><span class="small muted">${CAND.offres.length} offre(s)</span></div>
@@ -381,7 +387,7 @@ ${aFaire.map((c) => { const o = CAND.toutes.find((x) => x.id === c.offre_id) || 
    ${CAND.diplomes.length ? CAND.diplomes.map((d) => `<div class="ligne"><span class="sq ${d.statut === "valide" ? "v" : d.statut === "refuse" ? "r" : "k"}"></span><div class="sp"><b>${esc(d.intitule)}</b><div class="small muted">${esc((CAND.ecoles.find((e) => e.id === d.ecole_id) || {}).nom || "")}${d.annee ? " · " + d.annee : ""}</div></div><span class="pill ${d.statut === "valide" ? "p-green" : d.statut === "refuse" ? "p-red" : "p-gray"}">${d.statut === "valide" ? "✔ Vérifié" : d.statut === "refuse" ? "Non reconnu" : "En attente de l'école"}</span>${d.statut !== "valide" ? `<button class="ico-btn" onclick="retirerDiplome('${d.id}',this)" title="Retirer">${ico("croix", 15)}</button>` : ""}</div>`).join("") : '<p class="small muted">Déclarez votre diplôme : votre école le vérifiera et vous obtiendrez le badge « Diplôme vérifié ».</p>'}
   </div>
   <div class="card" style="margin-top:14px"><h3>Mes candidatures</h3>
-   ${CAND.candidatures.length ? CAND.candidatures.map((x) => { const o = CAND.toutes.find((y) => y.id === x.offre_id) || {}; return `<div class="ligne"><div class="avatar sm" style="cursor:default">${esc(initiales(nomOrg(o.org_id)))}</div><div class="sp"><b>${esc(o.titre || "Offre retirée")}</b><div class="small muted">${esc(nomOrg(o.org_id))} · ${esc(o.ville || "")}</div></div><span class="pill ${STATUTS[x.statut] || "p-gray"}">${esc(x.statut)}</span></div>`; }).join("") : '<p class="small muted">Aucune candidature pour le moment.</p>'}
+   ${CAND.candidatures.length ? CAND.candidatures.map((x) => { const o = CAND.toutes.find((y) => y.id === x.offre_id) || {}; return `<div class="ligne"><div class="avatar sm" style="cursor:default">${esc(initiales(nomOrg(o.org_id)))}</div><div class="sp"><b>${esc(o.titre || "Offre retirée")}</b><div class="small muted">${esc(nomOrg(o.org_id))} · ${esc(o.ville || "")}</div></div><span class="pill ${STATUTS[x.statut] || "p-gray"}">${esc(x.statut)}</span>${APP.maj ? `<button class="ico-btn" title="Écrire au recruteur" onclick="ouvrirConversation('${x.id}')">${ico("bulle", 15)}</button>` : ""}</div>`; }).join("") : '<p class="small muted">Aucune candidature pour le moment.</p>'}
   </div>
  </div>
 </div>`;
@@ -443,7 +449,7 @@ VIEWS.entretien = async () => {
   if (fini) return tete + `<div class="module">${etapes}<div class="card" style="text-align:center"><div style="font-size:42px">✅</div><h2>Entretien envoyé</h2><p class="muted">Vos réponses ont été transmises à ${esc(org?.nom)}. Un recruteur examinera votre candidature : l'IA ne prend aucune décision seule.</p><button class="btn bleu" onclick="candEntretien=null;go('candidat')">Retour à mon espace</button></div></div>`;
   if (!c.consentement) return tete + `<div class="module">${etapes}<div class="card">
    <span class="pill p-gold">Introduction</span><h2 style="margin-top:10px">Avant de commencer</h2>
-   <div class="alert navy small"><ul style="margin:0;padding-left:18px"><li>Vous répondez par écrit à des questions posées automatiquement.</li><li>Seul le contenu de vos réponses est évalué (pas votre visage, votre voix ou votre accent).</li><li>Le score de cette version est une estimation simple, sans IA réelle ; la décision revient toujours à un recruteur.</li><li>Votre progression est enregistrée : vous pouvez reprendre plus tard.</li></ul></div>
+   <div class="alert navy small"><ul style="margin:0;padding-left:18px"><li>Vous répondez par écrit à des questions posées automatiquement.</li><li>Seul le contenu de vos réponses est évalué (pas votre visage, votre voix ou votre accent).</li><li>${APP.ia ? "Vos réponses écrites sont notées par une IA, sans votre nom ; la décision revient toujours à un recruteur." : "Le score de cette version est une estimation simple, sans IA réelle ; la décision revient toujours à un recruteur."}</li><li>Votre progression est enregistrée : vous pouvez reprendre plus tard.</li></ul></div>
    <label style="margin-top:14px;display:flex;gap:8px;align-items:flex-start;color:var(--ink);font-weight:500"><input type="checkbox" id="ok" style="margin-top:4px"> J'ai compris et j'accepte de passer cet entretien.</label>
    <div class="row" style="margin-top:14px"><button class="btn ghost sm" onclick="retirerCandidature('${c.id}',this)">Retirer ma candidature</button><span class="sp"></span><button class="btn bleu" onclick="consentir(this)">Commencer</button></div></div></div>`;
   const q = Q[i], rep = c.reponses[i] || {};
@@ -461,7 +467,7 @@ async function consentir(b) { if (!$("#ok").checked) return toast("Merci de coch
 async function repondre(b) {
   const t = $("#rep").value.trim(); if (t.length < 10) return toast("Merci de développer un peu votre réponse.");
   const r = await occupe(b, SB.rpc("entretien_repondre", { p_cand: candEntretien, p_texte: t }));
-  if (r.termine) toast("Entretien terminé et envoyé"); render();
+  if (r.termine) { toast("Entretien terminé et envoyé"); if (typeof lancerNotationIA === "function") lancerNotationIA(candEntretien); } render();
 }
 async function retirerCandidature(id, b) { await occupe(b, SB.rpc("retirer_candidature", { p_cand: id }), "Candidature retirée"); candEntretien = null; go("candidat"); }
 
@@ -514,6 +520,7 @@ VIEWS.tableau = async () => {
    <div class="ligne"><span class="sp">Contrats finissant sous 45 jours</span><b style="color:${fins ? "var(--red)" : "inherit"}">${fins}</b></div>
    <button class="btn ghost sm" style="margin-top:10px" onclick="go('rh')">Ouvrir le personnel</button>
   </div>
+  ${APP.maj ? '<div class="card" data-charger="rdv-entreprise"><h3>Prochains entretiens</h3><p class="small muted">Chargement…</p></div>' : ""}
   <div class="card"><h3>Analyse des entretiens</h3>
    <div style="text-align:center">${radar(crit, ["Technique", "Expérience", "Communication", "Motivation"])}</div>
    <p class="small muted" style="margin:0">Moyenne des candidats sur chaque critère (sur 100).</p>
@@ -561,7 +568,7 @@ VIEWS.recruteur = async () => {
   const puces = [f.tri === "score" ? "Trier par score" : "Trier par nom", f.verifie ? "Diplôme vérifié" : "", f.statut, f.q ? "« " + f.q + " »" : ""].filter(Boolean);
   return `<div class="entete"><div><h1>Candidatures</h1>
  <select onchange="offreChoisie=this.value;render()" style="max-width:420px;margin-top:6px;font-weight:700;color:var(--nuit)">${offres.map((x) => `<option value="${x.id}" ${x.id === o.id ? "selected" : ""}>${esc(x.titre)}${x.statut === "fermee" ? " (fermée)" : ""}</option>`).join("")}</select></div>
- <button class="btn ghost" onclick="ouvrirPoids()">Grille d'évaluation</button>
+ <button class="btn ghost" onclick="exporterCandidatures()">${ico("telecharger", 16)} Exporter</button><button class="btn ghost" onclick="ouvrirPoids()">Grille d'évaluation</button>
  <button class="btn bleu" ${o.shortlist_validee || !nb ? "disabled" : ""} onclick="validerSL()">${o.shortlist_validee ? "Short-list validée ✔" : "Valider la short-list (" + nb + ")"}</button></div>
 ${panneauShortlist(o, toutes)}
 <div class="entonnoir">${etapes.map(([n, l]) => `<div class="et ${n ? "on" : ""}"><div class="n">${n || "–"}</div><div class="l">${l}</div></div>`).join("")}</div>
@@ -779,6 +786,7 @@ function detail(id) {
   const m = modal(`<div class="row"><h2 class="sp" style="margin:0">${c.rang ? `<span class="rang">${c.rang}</span>` : ""}${esc(nomCand(c))}</h2><span class="score">${s ?? "–"}/100</span></div>
   <p class="small muted">${c.externe ? "CV reçu hors application" + (c.externe.email ? " · " + esc(c.externe.email) : "") : esc(p?.formation || "") + " · " + (PRE.verifies.has(c.user_id) ? "✔ Diplôme vérifié par l'école" : "Diplôme non vérifié")}${tel ? " · " + esc(tel) : ""}</p>
   ${c.shortlist ? `<div class="alert green small" style="margin:8px 0">${o.shortlist_validee ? "Dans la short-list validée." : c.sl_force ? "Dans la short-list : ajouté(e) par vous." : `Dans la short-list automatique (rang ${c.rang} sur ${o.sl_taille} places).`}</div>` : ""}
+  ${actionsDetail(c)}
   ${blocAnalyse(c)}
   ${c.scores ? `<h3 style="margin-top:16px">Entretien IA <span class="small muted">(compte pour 40 % du score)</span></h3>
   ${c.scores.map((v, i) => `<div class="crit"><span>${CRIT[i]} <span class="muted">(${o.poids[i]} %)</span></span><div class="bar-h"><i style="width:${v}%"></i></div><b>${v}</b></div>`).join("")}
@@ -788,6 +796,7 @@ function detail(id) {
   <div class="row" style="margin-top:14px">${c.statut !== "Non retenu(e)" && !emb ? `<button class="btn ghost sm" onclick="refuser('${c.id}',this)">Ne pas retenir</button>` : ""}${c.cv ? `<button class="btn ghost sm" onclick="voirCVJoint('${c.id}')">${ico("cv", 15)} Voir le CV</button>` : ""}<span class="sp"></span><button class="btn ghost" onclick="closeModal()">Fermer</button>
   ${c.statut !== "Non retenu(e)" ? `<button class="btn" ${emb ? "disabled" : ""} onclick="formEmbauche('${c.id}')">${emb ? "Déjà dans le personnel" : "Retenir et passer en RH"}</button>` : ""}</div>`);
   m.querySelector(".modal").classList.add("large");
+  chargerZones(m);
 }
 async function refuser(id, b) { await occupe(b, SB.rpc("refuser_candidature", { p_cand: id }), "Candidature marquée « Non retenu(e) »"); closeModal(); render(); }
 function formEmbauche(id) {
@@ -828,7 +837,7 @@ VIEWS.rh = async () => {
   const att = conges.filter((c) => c.statut === "En attente");
   const n = (t) => employes.filter((e) => e.contrat === t).length;
   const q = filtreRH.toLowerCase(), vus = employes.filter((e) => !q || (e.nom + " " + e.poste + " " + e.service).toLowerCase().includes(q));
-  return `<div class="entete"><div><h1>Gestion du personnel</h1><p class="sub">${esc(ME.org.nom)}</p></div><button class="btn bleu" onclick="formEmploye()">+ Ajouter un salarié</button></div>
+  return `<div class="entete"><div><h1>Gestion du personnel</h1><p class="sub">${esc(ME.org.nom)}</p></div><div class="row" style="gap:8px">${btnExport("exporterPersonnel()", "Personnel (Excel)")}${btnExport("exporterConges()", "Congés (Excel)")}<button class="btn bleu" onclick="formEmploye()">+ Ajouter un salarié</button></div></div>
 <div class="grid g4">
  ${tuile(employes.length, "employés", "personnel")}
  ${tuile(`${n("CDI")} / ${n("CDD")} / ${n("Stage") + n("Alternance")}`, "CDI / CDD / stages-alternances", "doc")}
@@ -883,7 +892,7 @@ VIEWS.fiche = async () => {
    ${panneau("b", "Congés", `Solde ${e.solde} j · ${pris} j pris${attente ? " · " + attente + " j en attente" : ""}`, conges.length ? conges.slice().reverse().map((c) => `<div class="ligne"><span class="sp small">${fr(c.du)} → ${fr(c.au)} · ${c.jours} j${c.motif ? " · " + esc(c.motif) : ""}</span>${c.statut === "En attente" ? `<button class="btn sm bleu" onclick="deciderConge('${c.id}',true,this)">Valider</button><button class="btn sm ghost" onclick="deciderConge('${c.id}',false,this)">Refuser</button>` : `<span class="pill ${c.statut === "Validé" ? "p-green" : "p-red"}">${c.statut}</span>`}</div>`).join("") : '<p class="small muted">Aucune demande.</p>', "p-conges")}
    ${panneau("k", "Compte et code de liaison", e.user_id ? "Compte relié" : "Pas encore relié", e.user_id ? "<p>Le salarié est relié à son compte : il demande ses congés lui-même.</p>" : `<p>Code à remettre au salarié : <b class="code">${esc(e.code)}</b><br><span class="small muted">Il crée un compte (n'importe quel type), puis le saisit dans son Profil.</span></p>`, "p-compte")}
    ${panneau("v", "Recrutement", e.candidature_id ? "Recruté(e) via Excellent HR" : "Ajouté(e) manuellement", e.candidature_id ? "<p>Ce salarié a passé l'entretien IA et a été retenu depuis les candidatures.</p>" : "<p>Fiche créée directement dans le personnel.</p>", "p-recr")}
-   ${panneau("n", "Documents", "Attestation de travail", `<button class="btn sm" onclick="attestation('${e.id}')">${ico("doc", 15)} Générer l'attestation</button>`, "p-docs")}
+   ${panneau("n", "Documents", APP.maj ? "Contrat, attestations, bulletins et pièces du dossier" : "Attestation de travail", APP.maj ? `<div data-charger="docs-rh" data-id="${e.id}"><p class="small muted">Chargement…</p></div>` : `<button class="btn sm" onclick="attestation('${e.id}')">${ico("doc", 15)} Générer l'attestation</button>`, "p-docs")}
   </div></div>`;
   const conge = `<div class="card"><h3>Congés de ${esc(e.nom)}</h3>${conges.length ? conges.slice().reverse().map((c) => `<div class="ligne"><span class="sq ${c.statut === "Validé" ? "b" : c.statut === "Refusé" ? "r" : "o"}"></span><span class="sp">${fr(c.du)} → ${fr(c.au)} · <b>${c.jours} j</b>${c.motif ? ` <span class="muted">· ${esc(c.motif)}</span>` : ""}</span><span class="pill ${c.statut === "Validé" ? "p-green" : c.statut === "Refusé" ? "p-red" : "p-gold"}">${c.statut}</span></div>`).join("") : '<div class="vide">Aucune demande.</div>'}</div>`;
   return `<section class="bandeau-profil">
@@ -917,12 +926,15 @@ function formEmploye(id) {
    <div><label for="s-contrat">Contrat</label><select id="s-contrat">${["CDI", "CDD", "Stage", "Alternance"].map((t) => `<option ${e.contrat === t ? "selected" : ""}>${t}</option>`).join("")}</select></div>
    <div><label for="s-fin">Fin du contrat</label><input type="date" id="s-fin" value="${e.fin || ""}"></div>
    <div><label for="s-solde">Solde de congés (jours)</label><input type="number" id="s-solde" min="0" max="365" value="${e.solde}"></div>
+   ${APP.maj ? `<div><label for="s-debut">Date d'entrée</label><input type="date" id="s-debut" value="${e.debut || ""}"></div>
+   <div><label for="s-sal">Salaire mensuel brut (FCFA)</label><input type="number" id="s-sal" min="0" step="1000" value="${e.salaire ?? ""}"></div>` : ""}
   </div>
   ${id && !e.user_id ? `<div class="alert gold small" style="margin-top:12px">Code à remettre au salarié pour qu'il relie son compte : <b class="code">${esc(e.code)}</b><br>Il crée un compte (n'importe quel type), puis le saisit dans son Profil.</div>` : ""}
   <div class="row" style="margin-top:14px">${id ? `<button class="btn red sm" onclick="retirerEmploye('${id}',this)">Retirer</button>` : ""}<span class="sp"></span><button class="btn ghost" onclick="closeModal()">Annuler</button><button class="btn" onclick="enregistrerEmploye(${id ? `'${id}'` : "null"},this)">Enregistrer</button></div>`);
 }
 async function enregistrerEmploye(id, b) {
   const v = { nom: valeur("s-nom"), poste: valeur("s-poste"), service: valeur("s-serv"), contrat: valeur("s-contrat"), fin: valeur("s-fin") || null, solde: Number(valeur("s-solde")) || 0 };
+  if (APP.maj) { v.debut = valeur("s-debut") || null; v.salaire = valeur("s-sal") === "" ? null : Math.max(0, Math.round(Number(valeur("s-sal")) || 0)); }
   if (v.nom.length < 2) return toast("Indiquez le nom.");
   if (id) await occupe(b, SB.modifier("employes", "id=eq." + id, v), "Fiche enregistrée");
   else { v.org_id = ME.org.id; const [e] = await occupe(b, SB.ajouter("employes", v), "Salarié ajouté"); closeModal(); await render(); if (e) formEmploye(e.id); return; }
@@ -966,6 +978,7 @@ VIEWS.employe = async () => {
   <button class="btn" style="width:100%;margin-top:14px" ${!n || n > dispo ? "disabled" : ""} onclick="envoyerConge(this)">Envoyer à mon responsable</button>
  </div>
  ${mes.length ? `<div class="card" style="margin-top:14px"><h3>Mes demandes</h3>${mes.map((c) => `<div class="row" style="padding:8px 0"><span class="sp small">${fr(c.du)} → ${fr(c.au)} · ${c.jours} j</span><span class="pill ${c.statut === "Validé" ? "p-green" : c.statut === "Refusé" ? "p-red" : "p-gold"}">${c.statut}</span></div>`).join("")}</div>` : ""}
+ ${APP.maj ? `<div data-charger="docs-salarie" data-id="${E.id}"></div>` : ""}
  </div>`;
 };
 function calendrier(du, au) {
@@ -1011,7 +1024,7 @@ VIEWS.ecole = async () => {
    <p class="small muted" style="margin:10px 0 0">Anneau : part des diplômés vérifiés ayant un emploi enregistré sur Excellent HR. La filière la plus faible est en orange.</p>
   </div>
  </div>
- <div class="card"><div class="row" style="margin-bottom:6px"><h3 class="sp" style="margin:0">Validation des diplômes</h3><button class="btn sm ghost" ${att.length ? "" : "disabled"} onclick="validerTous(this)">Tout accepter</button></div>
+ <div class="card"><div class="row" style="margin-bottom:6px"><h3 class="sp" style="margin:0">Validation des diplômes</h3><button class="btn sm ghost" onclick="exporterDiplomes(this)">${ico("telecharger", 14)} Excel</button><button class="btn sm ghost" ${att.length ? "" : "disabled"} onclick="validerTous(this)">Tout accepter</button></div>
   ${filtreEcole ? `<span class="puce" style="margin-bottom:6px">« ${esc(filtreEcole)} » <a href="#" style="color:#fff" onclick="filtreEcole='';render();return false">✕</a></span>` : ""}
   ${vus.length ? vus.map((d) => `<div class="ligne"><div class="avatar sm" style="cursor:default">${esc(initiales(nomComplet(P[d.user_id])))}</div><div class="sp"><b>${esc(nomComplet(P[d.user_id]))}</b><div class="small muted">${esc(d.intitule)}${d.filiere ? " · " + esc(d.filiere) : ""}${d.annee ? " · " + d.annee : ""}</div></div>${d.statut === "valide" ? '<span class="pill p-green">✔ Validé</span>' : d.statut === "refuse" ? '<span class="pill p-red">Non reconnu</span>' : `<button class="btn sm bleu" onclick="deciderDiplome('${d.id}',true,this)">Valider</button><button class="btn sm ghost" onclick="deciderDiplome('${d.id}',false,this)">Refuser</button>`}</div>`).join("") : '<div class="vide">Aucun diplôme déclaré pour le moment. Invitez vos anciens élèves à s\'inscrire et à déclarer leur diplôme.</div>'}
  </div>
@@ -1024,13 +1037,15 @@ async function validerTous(b) { const r = await occupe(b, SB.rpc("valider_tous_d
 window.addEventListener("unhandledrejection", (e) => { if (e.reason && e.reason.message) e.preventDefault(); });
 
 /* ============ Démarrage ============ */
-(async function demarrer() {
+/* Démarrage une fois tous les fichiers chargés (cv.js, plus.js) */
+document.addEventListener("DOMContentLoaded", async function demarrer() {
   const retour = SB.sessionDepuisAdresse();
   try { await chargerMoi(); } catch (e) { if (e.code === "session") ME = null; }
   const h = location.hash.slice(1);
-  page = ME ? (pages().some(([k]) => k === h) ? h : pageDepart()) : (h === "connexion" ? "connexion" : "accueil");
+  const libres = ["cgu", "confidentialite", "messages"];
+  page = ME ? (pages().some(([k]) => k === h) || libres.includes(h) ? h : pageDepart()) : (h === "connexion" || h === "cgu" || h === "confidentialite" ? h : "accueil");
   await render();
   if (retour === "recovery" && ME) {
     modal(`<h2>Choisissez un nouveau mot de passe</h2><input type="password" id="nv-mdp" autocomplete="new-password" placeholder="8 caractères au moins"><div class="row" style="margin-top:14px"><span class="sp"></span><button class="btn" onclick="if($('#nv-mdp').value.length<8)toast('Au moins 8 caractères');else occupe(this,SB.nouveauMotDePasse($('#nv-mdp').value),'Mot de passe changé').then(closeModal)">Enregistrer</button></div>`);
   }
-})();
+});

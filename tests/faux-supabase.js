@@ -83,7 +83,7 @@ function ordre(o) {
 
 const SRF = [];
 const VOID = [];
-const TABLES = ["organisations", "organisations_codes", "profils", "diplomes", "offres", "candidatures", "employes", "conges", "cv"];
+const TABLES = ["organisations", "organisations_codes", "profils", "diplomes", "offres", "candidatures", "employes", "conges", "cv", "notifications", "messages", "rdv", "documents"];
 
 function session(uid, email) {
   const a = "acc-" + crypto.randomBytes(8).toString("hex"), r = "ref-" + crypto.randomBytes(8).toString("hex");

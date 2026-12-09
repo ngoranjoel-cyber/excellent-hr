@@ -129,6 +129,8 @@
     ajouter: function (table, ligne) { return api("/rest/v1/" + table, { methode: "POST", corps: ligne, prefer: "return=representation" }); },
     modifier: function (table, filtre, valeurs) { return api("/rest/v1/" + table + "?" + filtre, { methode: "PATCH", corps: valeurs, prefer: "return=representation" }); },
     supprimer: function (table, filtre) { return api("/rest/v1/" + table + "?" + filtre, { methode: "DELETE" }); },
-    rpc: function (nom, args) { return api("/rest/v1/rpc/" + nom, { methode: "POST", corps: args || {} }); }
+    rpc: function (nom, args) { return api("/rest/v1/rpc/" + nom, { methode: "POST", corps: args || {} }); },
+    /* Fonctions serveur (Supabase Edge Functions), ex. « noter-entretien » */
+    fonction: function (nom, corps) { return api("/functions/v1/" + nom, { methode: "POST", corps: corps || {} }); }
   };
 })(window);

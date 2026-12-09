@@ -235,6 +235,104 @@ async function creerOrg(p, nom, ville, secteur) {
   ok(!(await C.textContent("#cv-apercu")).includes("Foxtrot") && (await C.$$eval(".cv-entree", (l) => l.length)) === 0, "CV : l'effacement est bien enregistré");
   await photo(C, "cv-efface");
 
+  /* 10. Application complète : notifications, messages, rendez-vous, documents, exports, CVthèque, données, admin, PWA */
+  const telecharge = async (p, action) => { const [d] = await Promise.all([p.waitForEvent("download", { timeout: 10000 }), action()]); const f = await d.path(); return { nom: d.suggestedFilename(), texte: fs.readFileSync(f, "utf8") }; };
+  await C.click('#nav button:has-text("Mon espace")'); await pause(C, 1500);
+  ok(await C.isVisible("#btn-cloche .badge"), "notifications : la cloche affiche des notifications non lues");
+  await C.click("#btn-cloche"); await pause(C, 800);
+  const pn = await C.textContent("#notif-panneau");
+  ok(pn.includes("Félicitations") && pn.includes("Diplôme vérifié") && pn.includes("Congé validé"), "notifications : recrutement, diplôme vérifié et congé validé reçus");
+  await photo(C, "notifications");
+  await C.click('#notif-panneau button:has-text("Tout marquer comme lu")'); await pause(C, 800);
+  ok(!(await C.isVisible("#btn-cloche .badge")), "notifications : tout marqué comme lu");
+  await C.click("#btn-cloche"); await pause(C, 300);
+  /* Messages : le recruteur écrit, le candidat répond */
+  await R.click('#nav button:has-text("Candidatures")'); await pause(R, 1300);
+  await R.click('.candidat:has-text("Henri-Joel KOUADIO") button:has-text("Analyse")'); await pause(R, 600);
+  await R.click('.modal button:has-text("Écrire au candidat")'); await pause(R, 1300);
+  ok((await texte(R)).includes("Messages") && (await texte(R)).includes("Henri-Joel KOUADIO"), "messages : conversation ouverte depuis la candidature");
+  await R.fill("#msg-txt", "Bonjour Henri-Joel, bienvenue ! Pouvez-vous passer signer votre contrat cette semaine ?");
+  await R.click("#btn-msg"); await pause(R, 1200);
+  ok((await R.textContent("#fil")).includes("signer votre contrat"), "messages : message du recruteur envoyé");
+  await C.reload(); await pause(C, 1500);
+  ok(await C.isVisible("#btn-messages .badge"), "messages : le candidat voit un message non lu");
+  await C.click("#btn-messages"); await pause(C, 1300);
+  await C.click('.conv:has-text("Lagune Énergie")'); await pause(C, 1500);
+  ok((await C.textContent("#fil")).includes("signer votre contrat"), "messages : le candidat lit le message");
+  await C.fill("#msg-txt", "Bonjour, avec plaisir. Je peux passer jeudi matin.");
+  await C.click("#btn-msg"); await pause(C, 1200);
+  await photo(C, "messages");
+  await R.reload(); await pause(R, 1500);
+  ok((await R.textContent("#fil")).includes("jeudi matin"), "messages : le recruteur reçoit la réponse");
+  /* Rendez-vous : 2 créneaux proposés, le candidat en choisit un */
+  await R.click('.conv-fil button:has-text("Proposer un entretien")'); await pause(R, 500);
+  await R.selectOption("#rdv-mode", "Visio"); await R.fill("#rdv-lieu", "Lien Teams envoyé par message");
+  await R.click('.modal button:has-text("Envoyer")'); await pause(R, 1300);
+  await C.click('#nav button:has-text("Mon espace")'); await pause(C, 1500);
+  ok((await texte(C)).includes("Mes entretiens") && (await C.$$(".rdv button:has-text('Choisir ce créneau')")).length === 2, "rendez-vous : le candidat voit 2 créneaux à choisir");
+  await C.click(".rdv >> nth=1 >> button:has-text('Choisir ce créneau')"); await pause(C, 1500);
+  ok((await texte(C)).includes("Confirmé") && (await C.$$(".rdv")).length === 1, "rendez-vous : créneau choisi et confirmé");
+  await photo(C, "rendez-vous");
+  const cal = await telecharge(C, () => C.click('.rdv button:has-text("Agenda")'));
+  ok(cal.nom.endsWith(".ics") && cal.texte.includes("BEGIN:VEVENT"), "rendez-vous : ajout à l'agenda (fichier .ics)");
+  await R.click('#nav button:has-text("Tableau de bord")'); await pause(R, 2000);
+  ok((await R.textContent("[data-charger='rdv-entreprise']")).includes("Henri-Joel KOUADIO"), "rendez-vous : prochain entretien visible sur le tableau de bord");
+  /* Documents RH */
+  await R.click('#nav button:has-text("Personnel")'); await pause(R, 1300);
+  const xls = await telecharge(R, () => R.click('button:has-text("Personnel (Excel)")'));
+  ok(xls.nom.endsWith(".csv") && xls.texte.includes("Henri-Joel KOUADIO") && xls.texte.includes(";"), "exports : personnel en fichier Excel"); if (!xls.nom.endsWith(".csv") || !xls.texte.includes("Henri-Joel KOUADIO")) console.log("     export reçu :", xls.nom, JSON.stringify(xls.texte.slice(0, 300)));
+  await R.click("tr.cliquable"); await pause(R, 1300);
+  await R.click('summary:has-text("Documents")'); await pause(R, 1000);
+  await R.click('button:has-text("Contrat de travail")'); await pause(R, 500);
+  ok((await R.textContent(".modal")).includes("CONTRAT DE TRAVAIL À DURÉE DÉTERMINÉE") && (await R.textContent(".modal")).includes("Henri-Joel KOUADIO"), "documents : contrat de travail généré depuis le dossier");
+  await photo(R, "contrat");
+  await R.click('.modal button:has-text("Fermer")');
+  await R.selectOption(".depot-doc select", "Bulletin de paie");
+  await R.setInputFiles('.depot-doc input[type=file]', { name: "bulletin-novembre-2026.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\n% bulletin de test\n") }); await pause(R, 1800);
+  await R.click('summary:has-text("Documents")'); await pause(R, 1000);
+  ok((await R.textContent("#p-docs")).includes("bulletin-novembre-2026.pdf"), "documents : bulletin de paie déposé par les RH");
+  await C.click('#nav button:has-text("Mes congés")'); await pause(C, 1800);
+  ok((await texte(C)).includes("Mes documents") && (await texte(C)).includes("bulletin-novembre-2026.pdf"), "documents : le salarié voit son bulletin");
+  const bul = await telecharge(C, () => C.click('.ligne:has-text("bulletin-novembre") button:has-text("Ouvrir")'));
+  ok(bul.nom === "bulletin-novembre-2026.pdf" && bul.texte.startsWith("%PDF"), "documents : le salarié télécharge son bulletin intact");
+  /* CVthèque */
+  await R.click('#nav button:has-text("CVthèque")'); await pause(R, 1500);
+  ok((await texte(R)).includes("CVthèque") && (await R.$$(".cvt-carte")).length === 2, "CVthèque : tous les CV reçus (inscrit + reçu par e-mail)");
+  await R.fill("#cvt-q", "Petroci"); await pause(R, 400);
+  ok((await R.$$(".cvt-carte")).length === 1 && /AWA/i.test(await R.textContent("#cvt")), "CVthèque : recherche par mot du CV");
+  await R.fill("#cvt-q", "HYSYS anglais"); await pause(R, 400);
+  await photo(R, "cvtheque");
+  await R.click('.cvt-carte button:has-text("Voir le CV") >> nth=0'); await pause(R, 600);
+  ok((await R.textContent(".modal .cv-apercu")).length > 50, "CVthèque : CV affiché");
+  await R.click('.modal button:has-text("Fermer")');
+  await R.click('#nav button:has-text("Candidatures")'); await pause(R, 1300);
+  const cxls = await telecharge(R, () => R.click('.entete button:has-text("Exporter")'));
+  ok(cxls.texte.includes("Score global") && /AWA/i.test(cxls.texte), "exports : candidatures de l'offre en fichier Excel");
+  /* Mes données et pages légales */
+  await C.click('#nav button:has-text("Profil")'); await pause(C, 1000);
+  const dn = await telecharge(C, () => C.click('button:has-text("Télécharger mes données")'));
+  const dj = JSON.parse(dn.texte);
+  ok(dj.compte.email === "candidat@test.ci" && dj.candidatures.length === 1 && dj.messages.length === 2 && dj.documents.length === 1, "données : export complet (compte, candidature, messages, documents)");
+  await C.click('a:has-text("Confidentialité et données personnelles")'); await pause(C, 800);
+  ok((await texte(C)).includes("2013-450") && (await texte(C)).includes("ARTCI"), "pages légales : politique de confidentialité (loi 2013-450, ARTCI)");
+  await C.click('button:has-text("← Retour")'); await pause(C, 800);
+  ok(await C.evaluate(() => navigator.serviceWorker.getRegistration().then((r) => !!r)), "application installable : service enregistré");
+  ok(await C.evaluate(() => fetch("manifest.webmanifest").then((r) => r.json()).then((m) => m.icons.length === 2 && m.display === "standalone")), "application installable : manifeste et icônes");
+  /* Administration */
+  require("child_process").execSync(`psql -q -d ehr_e2e -c "insert into public.admins (user_id) select id from auth.users where email = 'rh@concurrent.ci'"`);
+  await X.reload(); await pause(X, 1500);
+  ok((await X.textContent("#nav")).includes("Administration"), "admin : menu Administration pour l'administrateur");
+  await X.click('#nav button:has-text("Administration")'); await pause(X, 1500);
+  ok((await texte(X)).includes("Inscriptions des 14 derniers jours") && (await texte(X)).includes("candidat@test.ci"), "admin : statistiques et liste des comptes");
+  await photo(X, "admin");
+  await X.click('tr:has-text("ecole@test.ci") button:has-text("Bloquer")'); await X.click('tr:has-text("ecole@test.ci") button:has-text("Confirmer le blocage")'); await pause(X, 1300);
+  await E.reload(); await pause(E, 1500);
+  ok((await texte(E)).includes("Compte suspendu"), "admin : un compte bloqué ne peut plus agir");
+  await X.click('tr:has-text("ecole@test.ci") button:has-text("Débloquer")'); await pause(X, 1300);
+  await E.reload(); await pause(E, 1500);
+  ok((await texte(E)).includes("Suivi de l'insertion"), "admin : compte débloqué");
+  ok(!(await R.textContent("#nav")).includes("Administration"), "admin : invisible pour les autres comptes");
+
   /* 9. (local seulement) Import de vrais CV PDF : CV_PDF="a.pdf,b.pdf" et pdf.js servi dans /pdfjs/ */
   if (process.env.CV_PDF) {
     await C.addInitScript(() => { import("/pdfjs/pdf.mjs").then((m) => { m.GlobalWorkerOptions.workerSrc = "/pdfjs/pdf.worker.mjs"; window.pdfjsLib = m; }); });
